@@ -37,7 +37,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
         function Extent(properties) {
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -78,9 +78,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        Extent.encode = function encode(message, writer) {
+        Extent.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.startBlock != null && Object.hasOwnProperty.call(message, "startBlock"))
                 writer.uint32(/* id 1, wireType 0 =*/8).uint64(message.startBlock);
             if (message.numBlocks != null && Object.hasOwnProperty.call(message, "numBlocks"))
@@ -98,7 +102,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         Extent.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -112,10 +116,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        Extent.decode = function decode(reader, length, error) {
+        Extent.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.Extent();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.Extent();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -130,9 +148,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -161,13 +184,17 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        Extent.verify = function verify(message) {
+        Extent.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.startBlock != null && message.hasOwnProperty("startBlock"))
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.startBlock != null && Object.hasOwnProperty.call(message, "startBlock"))
                 if (!$util.isInteger(message.startBlock) && !(message.startBlock && $util.isInteger(message.startBlock.low) && $util.isInteger(message.startBlock.high)))
                     return "startBlock: integer|Long expected";
-            if (message.numBlocks != null && message.hasOwnProperty("numBlocks"))
+            if (message.numBlocks != null && Object.hasOwnProperty.call(message, "numBlocks"))
                 if (!$util.isInteger(message.numBlocks) && !(message.numBlocks && $util.isInteger(message.numBlocks.low) && $util.isInteger(message.numBlocks.high)))
                     return "numBlocks: integer|Long expected";
             return null;
@@ -181,13 +208,19 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.Extent} Extent
          */
-        Extent.fromObject = function fromObject(object) {
+        Extent.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.Extent)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.Extent: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.Extent();
             if (object.startBlock != null)
                 if ($util.Long)
-                    (message.startBlock = $util.Long.fromValue(object.startBlock)).unsigned = true;
+                    message.startBlock = $util.Long.fromValue(object.startBlock, true);
                 else if (typeof object.startBlock === "string")
                     message.startBlock = parseInt(object.startBlock, 10);
                 else if (typeof object.startBlock === "number")
@@ -196,7 +229,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     message.startBlock = new $util.LongBits(object.startBlock.low >>> 0, object.startBlock.high >>> 0).toNumber(true);
             if (object.numBlocks != null)
                 if ($util.Long)
-                    (message.numBlocks = $util.Long.fromValue(object.numBlocks)).unsigned = true;
+                    message.numBlocks = $util.Long.fromValue(object.numBlocks, true);
                 else if (typeof object.numBlocks === "string")
                     message.numBlocks = parseInt(object.numBlocks, 10);
                 else if (typeof object.numBlocks === "number")
@@ -215,29 +248,37 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        Extent.toObject = function toObject(message, options) {
+        Extent.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.startBlock = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.startBlock = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.startBlock = options.longs === String ? "0" : 0;
+                    object.startBlock = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.numBlocks = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.numBlocks = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.numBlocks = options.longs === String ? "0" : 0;
+                    object.numBlocks = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
             }
-            if (message.startBlock != null && message.hasOwnProperty("startBlock"))
-                if (typeof message.startBlock === "number")
+            if (message.startBlock != null && Object.hasOwnProperty.call(message, "startBlock"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.startBlock = typeof message.startBlock === "number" ? BigInt(message.startBlock) : $util.Long.fromBits(message.startBlock.low >>> 0, message.startBlock.high >>> 0, true).toBigInt();
+                else if (typeof message.startBlock === "number")
                     object.startBlock = options.longs === String ? String(message.startBlock) : message.startBlock;
                 else
                     object.startBlock = options.longs === String ? $util.Long.prototype.toString.call(message.startBlock) : options.longs === Number ? new $util.LongBits(message.startBlock.low >>> 0, message.startBlock.high >>> 0).toNumber(true) : message.startBlock;
-            if (message.numBlocks != null && message.hasOwnProperty("numBlocks"))
-                if (typeof message.numBlocks === "number")
+            if (message.numBlocks != null && Object.hasOwnProperty.call(message, "numBlocks"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.numBlocks = typeof message.numBlocks === "number" ? BigInt(message.numBlocks) : $util.Long.fromBits(message.numBlocks.low >>> 0, message.numBlocks.high >>> 0, true).toBigInt();
+                else if (typeof message.numBlocks === "number")
                     object.numBlocks = options.longs === String ? String(message.numBlocks) : message.numBlocks;
                 else
                     object.numBlocks = options.longs === String ? $util.Long.prototype.toString.call(message.numBlocks) : options.longs === Number ? new $util.LongBits(message.numBlocks.low >>> 0, message.numBlocks.high >>> 0).toNumber(true) : message.numBlocks;
@@ -294,7 +335,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.signatures = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -327,12 +368,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        Signatures.encode = function encode(message, writer) {
+        Signatures.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.signatures != null && message.signatures.length)
                 for (let i = 0; i < message.signatures.length; ++i)
-                    $root.chromeos_update_engine.Signatures.Signature.encode(message.signatures[i], writer.uint32(/* id 1, wireType 2 =*/10).fork()).ldelim();
+                    $root.chromeos_update_engine.Signatures.Signature.encode(message.signatures[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), q + 1).ldelim();
             return writer;
         };
 
@@ -346,7 +391,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         Signatures.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -360,10 +405,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        Signatures.decode = function decode(reader, length, error) {
+        Signatures.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.Signatures();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.Signatures();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -372,13 +431,18 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 1: {
                         if (!(message.signatures && message.signatures.length))
                             message.signatures = [];
-                        message.signatures.push($root.chromeos_update_engine.Signatures.Signature.decode(reader, reader.uint32()));
+                        message.signatures.push($root.chromeos_update_engine.Signatures.Signature.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -407,14 +471,18 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        Signatures.verify = function verify(message) {
+        Signatures.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.signatures != null && message.hasOwnProperty("signatures")) {
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.signatures != null && Object.hasOwnProperty.call(message, "signatures")) {
                 if (!Array.isArray(message.signatures))
                     return "signatures: array expected";
                 for (let i = 0; i < message.signatures.length; ++i) {
-                    let error = $root.chromeos_update_engine.Signatures.Signature.verify(message.signatures[i]);
+                    let error = $root.chromeos_update_engine.Signatures.Signature.verify(message.signatures[i], long + 1);
                     if (error)
                         return "signatures." + error;
                 }
@@ -430,18 +498,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.Signatures} Signatures
          */
-        Signatures.fromObject = function fromObject(object) {
+        Signatures.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.Signatures)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.Signatures: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.Signatures();
             if (object.signatures) {
                 if (!Array.isArray(object.signatures))
                     throw TypeError(".chromeos_update_engine.Signatures.signatures: array expected");
                 message.signatures = [];
                 for (let i = 0; i < object.signatures.length; ++i) {
-                    if (typeof object.signatures[i] !== "object")
+                    if (!$util.isObject(object.signatures[i]))
                         throw TypeError(".chromeos_update_engine.Signatures.signatures: object expected");
-                    message.signatures[i] = $root.chromeos_update_engine.Signatures.Signature.fromObject(object.signatures[i]);
+                    message.signatures[i] = $root.chromeos_update_engine.Signatures.Signature.fromObject(object.signatures[i], long + 1);
                 }
             }
             return message;
@@ -456,16 +530,20 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        Signatures.toObject = function toObject(message, options) {
+        Signatures.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults)
                 object.signatures = [];
             if (message.signatures && message.signatures.length) {
                 object.signatures = [];
                 for (let j = 0; j < message.signatures.length; ++j)
-                    object.signatures[j] = $root.chromeos_update_engine.Signatures.Signature.toObject(message.signatures[j], options);
+                    object.signatures[j] = $root.chromeos_update_engine.Signatures.Signature.toObject(message.signatures[j], options, q + 1);
             }
             return object;
         };
@@ -518,7 +596,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             function Signature(properties) {
                 if (properties)
                     for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
                             this[keys[i]] = properties[keys[i]];
             }
 
@@ -567,9 +645,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
              * @param {$protobuf.Writer} [writer] Writer to encode to
              * @returns {$protobuf.Writer} Writer
              */
-            Signature.encode = function encode(message, writer) {
+            Signature.encode = function encode(message, writer, q) {
                 if (!writer)
                     writer = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
                 if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                     writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.version);
                 if (message.data != null && Object.hasOwnProperty.call(message, "data"))
@@ -589,7 +671,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
              * @returns {$protobuf.Writer} Writer
              */
             Signature.encodeDelimited = function encodeDelimited(message, writer) {
-                return this.encode(message, writer).ldelim();
+                return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
             };
 
             /**
@@ -603,10 +685,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            Signature.decode = function decode(reader, length, error) {
+            Signature.decode = function decode(reader, length, error, long) {
                 if (!(reader instanceof $Reader))
                     reader = $Reader.create(reader);
-                let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.Signatures.Signature();
+                if (long === undefined)
+                    long = 0;
+                if (long > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                let end, message;
+                if (length === undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = new $root.chromeos_update_engine.Signatures.Signature();
                 while (reader.pos < end) {
                     let tag = reader.uint32();
                     if (tag === error)
@@ -625,9 +721,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                             break;
                         }
                     default:
-                        reader.skipType(tag & 7);
+                        reader.skipType(tag & 7, long);
                         break;
                     }
+                }
+                if (length !== undefined) {
+                    if (reader.pos !== end)
+                        throw RangeError("index out of range");
+                    reader.len = length;
                 }
                 return message;
             };
@@ -656,16 +757,20 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
              * @param {Object.<string,*>} message Plain object to verify
              * @returns {string|null} `null` if valid, otherwise the reason why it is not
              */
-            Signature.verify = function verify(message) {
+            Signature.verify = function verify(message, long) {
                 if (typeof message !== "object" || message === null)
                     return "object expected";
-                if (message.version != null && message.hasOwnProperty("version"))
+                if (long === undefined)
+                    long = 0;
+                if (long > $util.recursionLimit)
+                    return "maximum nesting depth exceeded";
+                if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                     if (!$util.isInteger(message.version))
                         return "version: integer expected";
-                if (message.data != null && message.hasOwnProperty("data"))
+                if (message.data != null && Object.hasOwnProperty.call(message, "data"))
                     if (!(message.data && typeof message.data.length === "number" || $util.isString(message.data)))
                         return "data: buffer expected";
-                if (message.unpaddedSignatureSize != null && message.hasOwnProperty("unpaddedSignatureSize"))
+                if (message.unpaddedSignatureSize != null && Object.hasOwnProperty.call(message, "unpaddedSignatureSize"))
                     if (!$util.isInteger(message.unpaddedSignatureSize))
                         return "unpaddedSignatureSize: integer expected";
                 return null;
@@ -679,9 +784,15 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
              * @param {Object.<string,*>} object Plain object
              * @returns {chromeos_update_engine.Signatures.Signature} Signature
              */
-            Signature.fromObject = function fromObject(object) {
+            Signature.fromObject = function fromObject(object, long) {
                 if (object instanceof $root.chromeos_update_engine.Signatures.Signature)
                     return object;
+                if (!$util.isObject(object))
+                    throw TypeError(".chromeos_update_engine.Signatures.Signature: object expected");
+                if (long === undefined)
+                    long = 0;
+                if (long > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
                 let message = new $root.chromeos_update_engine.Signatures.Signature();
                 if (object.version != null)
                     message.version = object.version >>> 0;
@@ -704,9 +815,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
              * @param {$protobuf.IConversionOptions} [options] Conversion options
              * @returns {Object.<string,*>} Plain object
              */
-            Signature.toObject = function toObject(message, options) {
+            Signature.toObject = function toObject(message, options, q) {
                 if (!options)
                     options = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
                 let object = {};
                 if (options.defaults) {
                     object.version = 0;
@@ -719,11 +834,11 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     }
                     object.unpaddedSignatureSize = 0;
                 }
-                if (message.version != null && message.hasOwnProperty("version"))
+                if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                     object.version = message.version;
-                if (message.data != null && message.hasOwnProperty("data"))
+                if (message.data != null && Object.hasOwnProperty.call(message, "data"))
                     object.data = options.bytes === String ? $util.base64.encode(message.data, 0, message.data.length) : options.bytes === Array ? Array.prototype.slice.call(message.data) : message.data;
-                if (message.unpaddedSignatureSize != null && message.hasOwnProperty("unpaddedSignatureSize"))
+                if (message.unpaddedSignatureSize != null && Object.hasOwnProperty.call(message, "unpaddedSignatureSize"))
                     object.unpaddedSignatureSize = message.unpaddedSignatureSize;
                 return object;
             };
@@ -781,7 +896,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
         function PartitionInfo(properties) {
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -822,9 +937,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        PartitionInfo.encode = function encode(message, writer) {
+        PartitionInfo.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.size != null && Object.hasOwnProperty.call(message, "size"))
                 writer.uint32(/* id 1, wireType 0 =*/8).uint64(message.size);
             if (message.hash != null && Object.hasOwnProperty.call(message, "hash"))
@@ -842,7 +961,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         PartitionInfo.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -856,10 +975,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        PartitionInfo.decode = function decode(reader, length, error) {
+        PartitionInfo.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.PartitionInfo();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.PartitionInfo();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -874,9 +1007,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -905,13 +1043,17 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        PartitionInfo.verify = function verify(message) {
+        PartitionInfo.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.size != null && message.hasOwnProperty("size"))
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.size != null && Object.hasOwnProperty.call(message, "size"))
                 if (!$util.isInteger(message.size) && !(message.size && $util.isInteger(message.size.low) && $util.isInteger(message.size.high)))
                     return "size: integer|Long expected";
-            if (message.hash != null && message.hasOwnProperty("hash"))
+            if (message.hash != null && Object.hasOwnProperty.call(message, "hash"))
                 if (!(message.hash && typeof message.hash.length === "number" || $util.isString(message.hash)))
                     return "hash: buffer expected";
             return null;
@@ -925,13 +1067,19 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.PartitionInfo} PartitionInfo
          */
-        PartitionInfo.fromObject = function fromObject(object) {
+        PartitionInfo.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.PartitionInfo)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.PartitionInfo: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.PartitionInfo();
             if (object.size != null)
                 if ($util.Long)
-                    (message.size = $util.Long.fromValue(object.size)).unsigned = true;
+                    message.size = $util.Long.fromValue(object.size, true);
                 else if (typeof object.size === "string")
                     message.size = parseInt(object.size, 10);
                 else if (typeof object.size === "number")
@@ -955,16 +1103,20 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        PartitionInfo.toObject = function toObject(message, options) {
+        PartitionInfo.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.size = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.size = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.size = options.longs === String ? "0" : 0;
+                    object.size = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if (options.bytes === String)
                     object.hash = "";
                 else {
@@ -973,12 +1125,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         object.hash = $util.newBuffer(object.hash);
                 }
             }
-            if (message.size != null && message.hasOwnProperty("size"))
-                if (typeof message.size === "number")
+            if (message.size != null && Object.hasOwnProperty.call(message, "size"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.size = typeof message.size === "number" ? BigInt(message.size) : $util.Long.fromBits(message.size.low >>> 0, message.size.high >>> 0, true).toBigInt();
+                else if (typeof message.size === "number")
                     object.size = options.longs === String ? String(message.size) : message.size;
                 else
                     object.size = options.longs === String ? $util.Long.prototype.toString.call(message.size) : options.longs === Number ? new $util.LongBits(message.size.low >>> 0, message.size.high >>> 0).toNumber(true) : message.size;
-            if (message.hash != null && message.hasOwnProperty("hash"))
+            if (message.hash != null && Object.hasOwnProperty.call(message, "hash"))
                 object.hash = options.bytes === String ? $util.base64.encode(message.hash, 0, message.hash.length) : options.bytes === Array ? Array.prototype.slice.call(message.hash) : message.hash;
             return object;
         };
@@ -1042,7 +1196,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.dstExtents = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -1139,9 +1293,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        InstallOperation.encode = function encode(message, writer) {
+        InstallOperation.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             writer.uint32(/* id 1, wireType 0 =*/8).int32(message.type);
             if (message.dataOffset != null && Object.hasOwnProperty.call(message, "dataOffset"))
                 writer.uint32(/* id 2, wireType 0 =*/16).uint64(message.dataOffset);
@@ -1149,12 +1307,12 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 writer.uint32(/* id 3, wireType 0 =*/24).uint64(message.dataLength);
             if (message.srcExtents != null && message.srcExtents.length)
                 for (let i = 0; i < message.srcExtents.length; ++i)
-                    $root.chromeos_update_engine.Extent.encode(message.srcExtents[i], writer.uint32(/* id 4, wireType 2 =*/34).fork()).ldelim();
+                    $root.chromeos_update_engine.Extent.encode(message.srcExtents[i], writer.uint32(/* id 4, wireType 2 =*/34).fork(), q + 1).ldelim();
             if (message.srcLength != null && Object.hasOwnProperty.call(message, "srcLength"))
                 writer.uint32(/* id 5, wireType 0 =*/40).uint64(message.srcLength);
             if (message.dstExtents != null && message.dstExtents.length)
                 for (let i = 0; i < message.dstExtents.length; ++i)
-                    $root.chromeos_update_engine.Extent.encode(message.dstExtents[i], writer.uint32(/* id 6, wireType 2 =*/50).fork()).ldelim();
+                    $root.chromeos_update_engine.Extent.encode(message.dstExtents[i], writer.uint32(/* id 6, wireType 2 =*/50).fork(), q + 1).ldelim();
             if (message.dstLength != null && Object.hasOwnProperty.call(message, "dstLength"))
                 writer.uint32(/* id 7, wireType 0 =*/56).uint64(message.dstLength);
             if (message.dataSha256Hash != null && Object.hasOwnProperty.call(message, "dataSha256Hash"))
@@ -1174,7 +1332,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         InstallOperation.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -1188,10 +1346,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        InstallOperation.decode = function decode(reader, length, error) {
+        InstallOperation.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.InstallOperation();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.InstallOperation();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -1212,7 +1384,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 4: {
                         if (!(message.srcExtents && message.srcExtents.length))
                             message.srcExtents = [];
-                        message.srcExtents.push($root.chromeos_update_engine.Extent.decode(reader, reader.uint32()));
+                        message.srcExtents.push($root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 5: {
@@ -1222,7 +1394,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 6: {
                         if (!(message.dstExtents && message.dstExtents.length))
                             message.dstExtents = [];
-                        message.dstExtents.push($root.chromeos_update_engine.Extent.decode(reader, reader.uint32()));
+                        message.dstExtents.push($root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 7: {
@@ -1238,11 +1410,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
             }
-            if (!message.hasOwnProperty("type"))
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            if (!Object.hasOwnProperty.call(message, "type"))
                 throw $util.ProtocolError("missing required 'type'", { instance: message });
             return message;
         };
@@ -1271,9 +1448,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        InstallOperation.verify = function verify(message) {
+        InstallOperation.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
             switch (message.type) {
             default:
                 return "type: enum value expected";
@@ -1294,40 +1475,40 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             case 14:
                 break;
             }
-            if (message.dataOffset != null && message.hasOwnProperty("dataOffset"))
+            if (message.dataOffset != null && Object.hasOwnProperty.call(message, "dataOffset"))
                 if (!$util.isInteger(message.dataOffset) && !(message.dataOffset && $util.isInteger(message.dataOffset.low) && $util.isInteger(message.dataOffset.high)))
                     return "dataOffset: integer|Long expected";
-            if (message.dataLength != null && message.hasOwnProperty("dataLength"))
+            if (message.dataLength != null && Object.hasOwnProperty.call(message, "dataLength"))
                 if (!$util.isInteger(message.dataLength) && !(message.dataLength && $util.isInteger(message.dataLength.low) && $util.isInteger(message.dataLength.high)))
                     return "dataLength: integer|Long expected";
-            if (message.srcExtents != null && message.hasOwnProperty("srcExtents")) {
+            if (message.srcExtents != null && Object.hasOwnProperty.call(message, "srcExtents")) {
                 if (!Array.isArray(message.srcExtents))
                     return "srcExtents: array expected";
                 for (let i = 0; i < message.srcExtents.length; ++i) {
-                    let error = $root.chromeos_update_engine.Extent.verify(message.srcExtents[i]);
+                    let error = $root.chromeos_update_engine.Extent.verify(message.srcExtents[i], long + 1);
                     if (error)
                         return "srcExtents." + error;
                 }
             }
-            if (message.srcLength != null && message.hasOwnProperty("srcLength"))
+            if (message.srcLength != null && Object.hasOwnProperty.call(message, "srcLength"))
                 if (!$util.isInteger(message.srcLength) && !(message.srcLength && $util.isInteger(message.srcLength.low) && $util.isInteger(message.srcLength.high)))
                     return "srcLength: integer|Long expected";
-            if (message.dstExtents != null && message.hasOwnProperty("dstExtents")) {
+            if (message.dstExtents != null && Object.hasOwnProperty.call(message, "dstExtents")) {
                 if (!Array.isArray(message.dstExtents))
                     return "dstExtents: array expected";
                 for (let i = 0; i < message.dstExtents.length; ++i) {
-                    let error = $root.chromeos_update_engine.Extent.verify(message.dstExtents[i]);
+                    let error = $root.chromeos_update_engine.Extent.verify(message.dstExtents[i], long + 1);
                     if (error)
                         return "dstExtents." + error;
                 }
             }
-            if (message.dstLength != null && message.hasOwnProperty("dstLength"))
+            if (message.dstLength != null && Object.hasOwnProperty.call(message, "dstLength"))
                 if (!$util.isInteger(message.dstLength) && !(message.dstLength && $util.isInteger(message.dstLength.low) && $util.isInteger(message.dstLength.high)))
                     return "dstLength: integer|Long expected";
-            if (message.dataSha256Hash != null && message.hasOwnProperty("dataSha256Hash"))
+            if (message.dataSha256Hash != null && Object.hasOwnProperty.call(message, "dataSha256Hash"))
                 if (!(message.dataSha256Hash && typeof message.dataSha256Hash.length === "number" || $util.isString(message.dataSha256Hash)))
                     return "dataSha256Hash: buffer expected";
-            if (message.srcSha256Hash != null && message.hasOwnProperty("srcSha256Hash"))
+            if (message.srcSha256Hash != null && Object.hasOwnProperty.call(message, "srcSha256Hash"))
                 if (!(message.srcSha256Hash && typeof message.srcSha256Hash.length === "number" || $util.isString(message.srcSha256Hash)))
                     return "srcSha256Hash: buffer expected";
             return null;
@@ -1341,9 +1522,15 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.InstallOperation} InstallOperation
          */
-        InstallOperation.fromObject = function fromObject(object) {
+        InstallOperation.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.InstallOperation)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.InstallOperation: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.InstallOperation();
             switch (object.type) {
             default:
@@ -1415,7 +1602,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             }
             if (object.dataOffset != null)
                 if ($util.Long)
-                    (message.dataOffset = $util.Long.fromValue(object.dataOffset)).unsigned = true;
+                    message.dataOffset = $util.Long.fromValue(object.dataOffset, true);
                 else if (typeof object.dataOffset === "string")
                     message.dataOffset = parseInt(object.dataOffset, 10);
                 else if (typeof object.dataOffset === "number")
@@ -1424,7 +1611,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     message.dataOffset = new $util.LongBits(object.dataOffset.low >>> 0, object.dataOffset.high >>> 0).toNumber(true);
             if (object.dataLength != null)
                 if ($util.Long)
-                    (message.dataLength = $util.Long.fromValue(object.dataLength)).unsigned = true;
+                    message.dataLength = $util.Long.fromValue(object.dataLength, true);
                 else if (typeof object.dataLength === "string")
                     message.dataLength = parseInt(object.dataLength, 10);
                 else if (typeof object.dataLength === "number")
@@ -1436,14 +1623,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     throw TypeError(".chromeos_update_engine.InstallOperation.srcExtents: array expected");
                 message.srcExtents = [];
                 for (let i = 0; i < object.srcExtents.length; ++i) {
-                    if (typeof object.srcExtents[i] !== "object")
+                    if (!$util.isObject(object.srcExtents[i]))
                         throw TypeError(".chromeos_update_engine.InstallOperation.srcExtents: object expected");
-                    message.srcExtents[i] = $root.chromeos_update_engine.Extent.fromObject(object.srcExtents[i]);
+                    message.srcExtents[i] = $root.chromeos_update_engine.Extent.fromObject(object.srcExtents[i], long + 1);
                 }
             }
             if (object.srcLength != null)
                 if ($util.Long)
-                    (message.srcLength = $util.Long.fromValue(object.srcLength)).unsigned = true;
+                    message.srcLength = $util.Long.fromValue(object.srcLength, true);
                 else if (typeof object.srcLength === "string")
                     message.srcLength = parseInt(object.srcLength, 10);
                 else if (typeof object.srcLength === "number")
@@ -1455,14 +1642,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     throw TypeError(".chromeos_update_engine.InstallOperation.dstExtents: array expected");
                 message.dstExtents = [];
                 for (let i = 0; i < object.dstExtents.length; ++i) {
-                    if (typeof object.dstExtents[i] !== "object")
+                    if (!$util.isObject(object.dstExtents[i]))
                         throw TypeError(".chromeos_update_engine.InstallOperation.dstExtents: object expected");
-                    message.dstExtents[i] = $root.chromeos_update_engine.Extent.fromObject(object.dstExtents[i]);
+                    message.dstExtents[i] = $root.chromeos_update_engine.Extent.fromObject(object.dstExtents[i], long + 1);
                 }
             }
             if (object.dstLength != null)
                 if ($util.Long)
-                    (message.dstLength = $util.Long.fromValue(object.dstLength)).unsigned = true;
+                    message.dstLength = $util.Long.fromValue(object.dstLength, true);
                 else if (typeof object.dstLength === "string")
                     message.dstLength = parseInt(object.dstLength, 10);
                 else if (typeof object.dstLength === "number")
@@ -1491,9 +1678,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        InstallOperation.toObject = function toObject(message, options) {
+        InstallOperation.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults) {
                 object.srcExtents = [];
@@ -1503,24 +1694,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 object.type = options.enums === String ? "REPLACE" : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.dataOffset = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.dataOffset = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.dataOffset = options.longs === String ? "0" : 0;
+                    object.dataOffset = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.dataLength = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.dataLength = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.dataLength = options.longs === String ? "0" : 0;
+                    object.dataLength = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.srcLength = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.srcLength = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.srcLength = options.longs === String ? "0" : 0;
+                    object.srcLength = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.dstLength = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.dstLength = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.dstLength = options.longs === String ? "0" : 0;
+                    object.dstLength = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if (options.bytes === String)
                     object.dataSha256Hash = "";
                 else {
@@ -1536,41 +1727,49 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         object.srcSha256Hash = $util.newBuffer(object.srcSha256Hash);
                 }
             }
-            if (message.type != null && message.hasOwnProperty("type"))
+            if (message.type != null && Object.hasOwnProperty.call(message, "type"))
                 object.type = options.enums === String ? $root.chromeos_update_engine.InstallOperation.Type[message.type] === undefined ? message.type : $root.chromeos_update_engine.InstallOperation.Type[message.type] : message.type;
-            if (message.dataOffset != null && message.hasOwnProperty("dataOffset"))
-                if (typeof message.dataOffset === "number")
+            if (message.dataOffset != null && Object.hasOwnProperty.call(message, "dataOffset"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.dataOffset = typeof message.dataOffset === "number" ? BigInt(message.dataOffset) : $util.Long.fromBits(message.dataOffset.low >>> 0, message.dataOffset.high >>> 0, true).toBigInt();
+                else if (typeof message.dataOffset === "number")
                     object.dataOffset = options.longs === String ? String(message.dataOffset) : message.dataOffset;
                 else
                     object.dataOffset = options.longs === String ? $util.Long.prototype.toString.call(message.dataOffset) : options.longs === Number ? new $util.LongBits(message.dataOffset.low >>> 0, message.dataOffset.high >>> 0).toNumber(true) : message.dataOffset;
-            if (message.dataLength != null && message.hasOwnProperty("dataLength"))
-                if (typeof message.dataLength === "number")
+            if (message.dataLength != null && Object.hasOwnProperty.call(message, "dataLength"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.dataLength = typeof message.dataLength === "number" ? BigInt(message.dataLength) : $util.Long.fromBits(message.dataLength.low >>> 0, message.dataLength.high >>> 0, true).toBigInt();
+                else if (typeof message.dataLength === "number")
                     object.dataLength = options.longs === String ? String(message.dataLength) : message.dataLength;
                 else
                     object.dataLength = options.longs === String ? $util.Long.prototype.toString.call(message.dataLength) : options.longs === Number ? new $util.LongBits(message.dataLength.low >>> 0, message.dataLength.high >>> 0).toNumber(true) : message.dataLength;
             if (message.srcExtents && message.srcExtents.length) {
                 object.srcExtents = [];
                 for (let j = 0; j < message.srcExtents.length; ++j)
-                    object.srcExtents[j] = $root.chromeos_update_engine.Extent.toObject(message.srcExtents[j], options);
+                    object.srcExtents[j] = $root.chromeos_update_engine.Extent.toObject(message.srcExtents[j], options, q + 1);
             }
-            if (message.srcLength != null && message.hasOwnProperty("srcLength"))
-                if (typeof message.srcLength === "number")
+            if (message.srcLength != null && Object.hasOwnProperty.call(message, "srcLength"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.srcLength = typeof message.srcLength === "number" ? BigInt(message.srcLength) : $util.Long.fromBits(message.srcLength.low >>> 0, message.srcLength.high >>> 0, true).toBigInt();
+                else if (typeof message.srcLength === "number")
                     object.srcLength = options.longs === String ? String(message.srcLength) : message.srcLength;
                 else
                     object.srcLength = options.longs === String ? $util.Long.prototype.toString.call(message.srcLength) : options.longs === Number ? new $util.LongBits(message.srcLength.low >>> 0, message.srcLength.high >>> 0).toNumber(true) : message.srcLength;
             if (message.dstExtents && message.dstExtents.length) {
                 object.dstExtents = [];
                 for (let j = 0; j < message.dstExtents.length; ++j)
-                    object.dstExtents[j] = $root.chromeos_update_engine.Extent.toObject(message.dstExtents[j], options);
+                    object.dstExtents[j] = $root.chromeos_update_engine.Extent.toObject(message.dstExtents[j], options, q + 1);
             }
-            if (message.dstLength != null && message.hasOwnProperty("dstLength"))
-                if (typeof message.dstLength === "number")
+            if (message.dstLength != null && Object.hasOwnProperty.call(message, "dstLength"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.dstLength = typeof message.dstLength === "number" ? BigInt(message.dstLength) : $util.Long.fromBits(message.dstLength.low >>> 0, message.dstLength.high >>> 0, true).toBigInt();
+                else if (typeof message.dstLength === "number")
                     object.dstLength = options.longs === String ? String(message.dstLength) : message.dstLength;
                 else
                     object.dstLength = options.longs === String ? $util.Long.prototype.toString.call(message.dstLength) : options.longs === Number ? new $util.LongBits(message.dstLength.low >>> 0, message.dstLength.high >>> 0).toNumber(true) : message.dstLength;
-            if (message.dataSha256Hash != null && message.hasOwnProperty("dataSha256Hash"))
+            if (message.dataSha256Hash != null && Object.hasOwnProperty.call(message, "dataSha256Hash"))
                 object.dataSha256Hash = options.bytes === String ? $util.base64.encode(message.dataSha256Hash, 0, message.dataSha256Hash.length) : options.bytes === Array ? Array.prototype.slice.call(message.dataSha256Hash) : message.dataSha256Hash;
-            if (message.srcSha256Hash != null && message.hasOwnProperty("srcSha256Hash"))
+            if (message.srcSha256Hash != null && Object.hasOwnProperty.call(message, "srcSha256Hash"))
                 object.srcSha256Hash = options.bytes === String ? $util.base64.encode(message.srcSha256Hash, 0, message.srcSha256Hash.length) : options.bytes === Array ? Array.prototype.slice.call(message.srcSha256Hash) : message.srcSha256Hash;
             return object;
         };
@@ -1667,7 +1866,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
         function CowMergeOperation(properties) {
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -1724,15 +1923,19 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        CowMergeOperation.encode = function encode(message, writer) {
+        CowMergeOperation.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.type != null && Object.hasOwnProperty.call(message, "type"))
                 writer.uint32(/* id 1, wireType 0 =*/8).int32(message.type);
             if (message.srcExtent != null && Object.hasOwnProperty.call(message, "srcExtent"))
-                $root.chromeos_update_engine.Extent.encode(message.srcExtent, writer.uint32(/* id 2, wireType 2 =*/18).fork()).ldelim();
+                $root.chromeos_update_engine.Extent.encode(message.srcExtent, writer.uint32(/* id 2, wireType 2 =*/18).fork(), q + 1).ldelim();
             if (message.dstExtent != null && Object.hasOwnProperty.call(message, "dstExtent"))
-                $root.chromeos_update_engine.Extent.encode(message.dstExtent, writer.uint32(/* id 3, wireType 2 =*/26).fork()).ldelim();
+                $root.chromeos_update_engine.Extent.encode(message.dstExtent, writer.uint32(/* id 3, wireType 2 =*/26).fork(), q + 1).ldelim();
             if (message.srcOffset != null && Object.hasOwnProperty.call(message, "srcOffset"))
                 writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.srcOffset);
             return writer;
@@ -1748,7 +1951,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         CowMergeOperation.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -1762,10 +1965,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        CowMergeOperation.decode = function decode(reader, length, error) {
+        CowMergeOperation.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.CowMergeOperation();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.CowMergeOperation();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -1776,11 +1993,11 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 case 2: {
-                        message.srcExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32());
+                        message.srcExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 3: {
-                        message.dstExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32());
+                        message.dstExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 4: {
@@ -1788,9 +2005,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -1819,10 +2041,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        CowMergeOperation.verify = function verify(message) {
+        CowMergeOperation.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.type != null && message.hasOwnProperty("type"))
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.type != null && Object.hasOwnProperty.call(message, "type"))
                 switch (message.type) {
                 default:
                     return "type: enum value expected";
@@ -1831,17 +2057,17 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 2:
                     break;
                 }
-            if (message.srcExtent != null && message.hasOwnProperty("srcExtent")) {
-                let error = $root.chromeos_update_engine.Extent.verify(message.srcExtent);
+            if (message.srcExtent != null && Object.hasOwnProperty.call(message, "srcExtent")) {
+                let error = $root.chromeos_update_engine.Extent.verify(message.srcExtent, long + 1);
                 if (error)
                     return "srcExtent." + error;
             }
-            if (message.dstExtent != null && message.hasOwnProperty("dstExtent")) {
-                let error = $root.chromeos_update_engine.Extent.verify(message.dstExtent);
+            if (message.dstExtent != null && Object.hasOwnProperty.call(message, "dstExtent")) {
+                let error = $root.chromeos_update_engine.Extent.verify(message.dstExtent, long + 1);
                 if (error)
                     return "dstExtent." + error;
             }
-            if (message.srcOffset != null && message.hasOwnProperty("srcOffset"))
+            if (message.srcOffset != null && Object.hasOwnProperty.call(message, "srcOffset"))
                 if (!$util.isInteger(message.srcOffset))
                     return "srcOffset: integer expected";
             return null;
@@ -1855,9 +2081,15 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.CowMergeOperation} CowMergeOperation
          */
-        CowMergeOperation.fromObject = function fromObject(object) {
+        CowMergeOperation.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.CowMergeOperation)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.CowMergeOperation: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.CowMergeOperation();
             switch (object.type) {
             default:
@@ -1880,14 +2112,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 break;
             }
             if (object.srcExtent != null) {
-                if (typeof object.srcExtent !== "object")
+                if (!$util.isObject(object.srcExtent))
                     throw TypeError(".chromeos_update_engine.CowMergeOperation.srcExtent: object expected");
-                message.srcExtent = $root.chromeos_update_engine.Extent.fromObject(object.srcExtent);
+                message.srcExtent = $root.chromeos_update_engine.Extent.fromObject(object.srcExtent, long + 1);
             }
             if (object.dstExtent != null) {
-                if (typeof object.dstExtent !== "object")
+                if (!$util.isObject(object.dstExtent))
                     throw TypeError(".chromeos_update_engine.CowMergeOperation.dstExtent: object expected");
-                message.dstExtent = $root.chromeos_update_engine.Extent.fromObject(object.dstExtent);
+                message.dstExtent = $root.chromeos_update_engine.Extent.fromObject(object.dstExtent, long + 1);
             }
             if (object.srcOffset != null)
                 message.srcOffset = object.srcOffset >>> 0;
@@ -1903,9 +2135,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        CowMergeOperation.toObject = function toObject(message, options) {
+        CowMergeOperation.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
                 object.type = options.enums === String ? "COW_COPY" : 0;
@@ -1913,13 +2149,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 object.dstExtent = null;
                 object.srcOffset = 0;
             }
-            if (message.type != null && message.hasOwnProperty("type"))
+            if (message.type != null && Object.hasOwnProperty.call(message, "type"))
                 object.type = options.enums === String ? $root.chromeos_update_engine.CowMergeOperation.Type[message.type] === undefined ? message.type : $root.chromeos_update_engine.CowMergeOperation.Type[message.type] : message.type;
-            if (message.srcExtent != null && message.hasOwnProperty("srcExtent"))
-                object.srcExtent = $root.chromeos_update_engine.Extent.toObject(message.srcExtent, options);
-            if (message.dstExtent != null && message.hasOwnProperty("dstExtent"))
-                object.dstExtent = $root.chromeos_update_engine.Extent.toObject(message.dstExtent, options);
-            if (message.srcOffset != null && message.hasOwnProperty("srcOffset"))
+            if (message.srcExtent != null && Object.hasOwnProperty.call(message, "srcExtent"))
+                object.srcExtent = $root.chromeos_update_engine.Extent.toObject(message.srcExtent, options, q + 1);
+            if (message.dstExtent != null && Object.hasOwnProperty.call(message, "dstExtent"))
+                object.dstExtent = $root.chromeos_update_engine.Extent.toObject(message.dstExtent, options, q + 1);
+            if (message.srcOffset != null && Object.hasOwnProperty.call(message, "srcOffset"))
                 object.srcOffset = message.srcOffset;
             return object;
         };
@@ -2011,7 +2247,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.mergeOperations = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -2196,9 +2432,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        PartitionUpdate.encode = function encode(message, writer) {
+        PartitionUpdate.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             writer.uint32(/* id 1, wireType 2 =*/10).string(message.partitionName);
             if (message.runPostinstall != null && Object.hasOwnProperty.call(message, "runPostinstall"))
                 writer.uint32(/* id 2, wireType 0 =*/16).bool(message.runPostinstall);
@@ -2208,35 +2448,35 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 writer.uint32(/* id 4, wireType 2 =*/34).string(message.filesystemType);
             if (message.newPartitionSignature != null && message.newPartitionSignature.length)
                 for (let i = 0; i < message.newPartitionSignature.length; ++i)
-                    $root.chromeos_update_engine.Signatures.Signature.encode(message.newPartitionSignature[i], writer.uint32(/* id 5, wireType 2 =*/42).fork()).ldelim();
+                    $root.chromeos_update_engine.Signatures.Signature.encode(message.newPartitionSignature[i], writer.uint32(/* id 5, wireType 2 =*/42).fork(), q + 1).ldelim();
             if (message.oldPartitionInfo != null && Object.hasOwnProperty.call(message, "oldPartitionInfo"))
-                $root.chromeos_update_engine.PartitionInfo.encode(message.oldPartitionInfo, writer.uint32(/* id 6, wireType 2 =*/50).fork()).ldelim();
+                $root.chromeos_update_engine.PartitionInfo.encode(message.oldPartitionInfo, writer.uint32(/* id 6, wireType 2 =*/50).fork(), q + 1).ldelim();
             if (message.newPartitionInfo != null && Object.hasOwnProperty.call(message, "newPartitionInfo"))
-                $root.chromeos_update_engine.PartitionInfo.encode(message.newPartitionInfo, writer.uint32(/* id 7, wireType 2 =*/58).fork()).ldelim();
+                $root.chromeos_update_engine.PartitionInfo.encode(message.newPartitionInfo, writer.uint32(/* id 7, wireType 2 =*/58).fork(), q + 1).ldelim();
             if (message.operations != null && message.operations.length)
                 for (let i = 0; i < message.operations.length; ++i)
-                    $root.chromeos_update_engine.InstallOperation.encode(message.operations[i], writer.uint32(/* id 8, wireType 2 =*/66).fork()).ldelim();
+                    $root.chromeos_update_engine.InstallOperation.encode(message.operations[i], writer.uint32(/* id 8, wireType 2 =*/66).fork(), q + 1).ldelim();
             if (message.postinstallOptional != null && Object.hasOwnProperty.call(message, "postinstallOptional"))
                 writer.uint32(/* id 9, wireType 0 =*/72).bool(message.postinstallOptional);
             if (message.hashTreeDataExtent != null && Object.hasOwnProperty.call(message, "hashTreeDataExtent"))
-                $root.chromeos_update_engine.Extent.encode(message.hashTreeDataExtent, writer.uint32(/* id 10, wireType 2 =*/82).fork()).ldelim();
+                $root.chromeos_update_engine.Extent.encode(message.hashTreeDataExtent, writer.uint32(/* id 10, wireType 2 =*/82).fork(), q + 1).ldelim();
             if (message.hashTreeExtent != null && Object.hasOwnProperty.call(message, "hashTreeExtent"))
-                $root.chromeos_update_engine.Extent.encode(message.hashTreeExtent, writer.uint32(/* id 11, wireType 2 =*/90).fork()).ldelim();
+                $root.chromeos_update_engine.Extent.encode(message.hashTreeExtent, writer.uint32(/* id 11, wireType 2 =*/90).fork(), q + 1).ldelim();
             if (message.hashTreeAlgorithm != null && Object.hasOwnProperty.call(message, "hashTreeAlgorithm"))
                 writer.uint32(/* id 12, wireType 2 =*/98).string(message.hashTreeAlgorithm);
             if (message.hashTreeSalt != null && Object.hasOwnProperty.call(message, "hashTreeSalt"))
                 writer.uint32(/* id 13, wireType 2 =*/106).bytes(message.hashTreeSalt);
             if (message.fecDataExtent != null && Object.hasOwnProperty.call(message, "fecDataExtent"))
-                $root.chromeos_update_engine.Extent.encode(message.fecDataExtent, writer.uint32(/* id 14, wireType 2 =*/114).fork()).ldelim();
+                $root.chromeos_update_engine.Extent.encode(message.fecDataExtent, writer.uint32(/* id 14, wireType 2 =*/114).fork(), q + 1).ldelim();
             if (message.fecExtent != null && Object.hasOwnProperty.call(message, "fecExtent"))
-                $root.chromeos_update_engine.Extent.encode(message.fecExtent, writer.uint32(/* id 15, wireType 2 =*/122).fork()).ldelim();
+                $root.chromeos_update_engine.Extent.encode(message.fecExtent, writer.uint32(/* id 15, wireType 2 =*/122).fork(), q + 1).ldelim();
             if (message.fecRoots != null && Object.hasOwnProperty.call(message, "fecRoots"))
                 writer.uint32(/* id 16, wireType 0 =*/128).uint32(message.fecRoots);
             if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                 writer.uint32(/* id 17, wireType 2 =*/138).string(message.version);
             if (message.mergeOperations != null && message.mergeOperations.length)
                 for (let i = 0; i < message.mergeOperations.length; ++i)
-                    $root.chromeos_update_engine.CowMergeOperation.encode(message.mergeOperations[i], writer.uint32(/* id 18, wireType 2 =*/146).fork()).ldelim();
+                    $root.chromeos_update_engine.CowMergeOperation.encode(message.mergeOperations[i], writer.uint32(/* id 18, wireType 2 =*/146).fork(), q + 1).ldelim();
             if (message.estimateCowSize != null && Object.hasOwnProperty.call(message, "estimateCowSize"))
                 writer.uint32(/* id 19, wireType 0 =*/152).uint64(message.estimateCowSize);
             if (message.estimateOpCountMax != null && Object.hasOwnProperty.call(message, "estimateOpCountMax"))
@@ -2254,7 +2494,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         PartitionUpdate.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -2268,10 +2508,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        PartitionUpdate.decode = function decode(reader, length, error) {
+        PartitionUpdate.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.PartitionUpdate();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.PartitionUpdate();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -2296,21 +2550,21 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 5: {
                         if (!(message.newPartitionSignature && message.newPartitionSignature.length))
                             message.newPartitionSignature = [];
-                        message.newPartitionSignature.push($root.chromeos_update_engine.Signatures.Signature.decode(reader, reader.uint32()));
+                        message.newPartitionSignature.push($root.chromeos_update_engine.Signatures.Signature.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 6: {
-                        message.oldPartitionInfo = $root.chromeos_update_engine.PartitionInfo.decode(reader, reader.uint32());
+                        message.oldPartitionInfo = $root.chromeos_update_engine.PartitionInfo.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 7: {
-                        message.newPartitionInfo = $root.chromeos_update_engine.PartitionInfo.decode(reader, reader.uint32());
+                        message.newPartitionInfo = $root.chromeos_update_engine.PartitionInfo.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 8: {
                         if (!(message.operations && message.operations.length))
                             message.operations = [];
-                        message.operations.push($root.chromeos_update_engine.InstallOperation.decode(reader, reader.uint32()));
+                        message.operations.push($root.chromeos_update_engine.InstallOperation.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 9: {
@@ -2318,11 +2572,11 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 case 10: {
-                        message.hashTreeDataExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32());
+                        message.hashTreeDataExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 11: {
-                        message.hashTreeExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32());
+                        message.hashTreeExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 12: {
@@ -2334,11 +2588,11 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 case 14: {
-                        message.fecDataExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32());
+                        message.fecDataExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 15: {
-                        message.fecExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32());
+                        message.fecExtent = $root.chromeos_update_engine.Extent.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 16: {
@@ -2352,7 +2606,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 18: {
                         if (!(message.mergeOperations && message.mergeOperations.length))
                             message.mergeOperations = [];
-                        message.mergeOperations.push($root.chromeos_update_engine.CowMergeOperation.decode(reader, reader.uint32()));
+                        message.mergeOperations.push($root.chromeos_update_engine.CowMergeOperation.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 19: {
@@ -2364,11 +2618,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
             }
-            if (!message.hasOwnProperty("partitionName"))
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            if (!Object.hasOwnProperty.call(message, "partitionName"))
                 throw $util.ProtocolError("missing required 'partitionName'", { instance: message });
             return message;
         };
@@ -2397,96 +2656,100 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        PartitionUpdate.verify = function verify(message) {
+        PartitionUpdate.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
             if (!$util.isString(message.partitionName))
                 return "partitionName: string expected";
-            if (message.runPostinstall != null && message.hasOwnProperty("runPostinstall"))
+            if (message.runPostinstall != null && Object.hasOwnProperty.call(message, "runPostinstall"))
                 if (typeof message.runPostinstall !== "boolean")
                     return "runPostinstall: boolean expected";
-            if (message.postinstallPath != null && message.hasOwnProperty("postinstallPath"))
+            if (message.postinstallPath != null && Object.hasOwnProperty.call(message, "postinstallPath"))
                 if (!$util.isString(message.postinstallPath))
                     return "postinstallPath: string expected";
-            if (message.filesystemType != null && message.hasOwnProperty("filesystemType"))
+            if (message.filesystemType != null && Object.hasOwnProperty.call(message, "filesystemType"))
                 if (!$util.isString(message.filesystemType))
                     return "filesystemType: string expected";
-            if (message.newPartitionSignature != null && message.hasOwnProperty("newPartitionSignature")) {
+            if (message.newPartitionSignature != null && Object.hasOwnProperty.call(message, "newPartitionSignature")) {
                 if (!Array.isArray(message.newPartitionSignature))
                     return "newPartitionSignature: array expected";
                 for (let i = 0; i < message.newPartitionSignature.length; ++i) {
-                    let error = $root.chromeos_update_engine.Signatures.Signature.verify(message.newPartitionSignature[i]);
+                    let error = $root.chromeos_update_engine.Signatures.Signature.verify(message.newPartitionSignature[i], long + 1);
                     if (error)
                         return "newPartitionSignature." + error;
                 }
             }
-            if (message.oldPartitionInfo != null && message.hasOwnProperty("oldPartitionInfo")) {
-                let error = $root.chromeos_update_engine.PartitionInfo.verify(message.oldPartitionInfo);
+            if (message.oldPartitionInfo != null && Object.hasOwnProperty.call(message, "oldPartitionInfo")) {
+                let error = $root.chromeos_update_engine.PartitionInfo.verify(message.oldPartitionInfo, long + 1);
                 if (error)
                     return "oldPartitionInfo." + error;
             }
-            if (message.newPartitionInfo != null && message.hasOwnProperty("newPartitionInfo")) {
-                let error = $root.chromeos_update_engine.PartitionInfo.verify(message.newPartitionInfo);
+            if (message.newPartitionInfo != null && Object.hasOwnProperty.call(message, "newPartitionInfo")) {
+                let error = $root.chromeos_update_engine.PartitionInfo.verify(message.newPartitionInfo, long + 1);
                 if (error)
                     return "newPartitionInfo." + error;
             }
-            if (message.operations != null && message.hasOwnProperty("operations")) {
+            if (message.operations != null && Object.hasOwnProperty.call(message, "operations")) {
                 if (!Array.isArray(message.operations))
                     return "operations: array expected";
                 for (let i = 0; i < message.operations.length; ++i) {
-                    let error = $root.chromeos_update_engine.InstallOperation.verify(message.operations[i]);
+                    let error = $root.chromeos_update_engine.InstallOperation.verify(message.operations[i], long + 1);
                     if (error)
                         return "operations." + error;
                 }
             }
-            if (message.postinstallOptional != null && message.hasOwnProperty("postinstallOptional"))
+            if (message.postinstallOptional != null && Object.hasOwnProperty.call(message, "postinstallOptional"))
                 if (typeof message.postinstallOptional !== "boolean")
                     return "postinstallOptional: boolean expected";
-            if (message.hashTreeDataExtent != null && message.hasOwnProperty("hashTreeDataExtent")) {
-                let error = $root.chromeos_update_engine.Extent.verify(message.hashTreeDataExtent);
+            if (message.hashTreeDataExtent != null && Object.hasOwnProperty.call(message, "hashTreeDataExtent")) {
+                let error = $root.chromeos_update_engine.Extent.verify(message.hashTreeDataExtent, long + 1);
                 if (error)
                     return "hashTreeDataExtent." + error;
             }
-            if (message.hashTreeExtent != null && message.hasOwnProperty("hashTreeExtent")) {
-                let error = $root.chromeos_update_engine.Extent.verify(message.hashTreeExtent);
+            if (message.hashTreeExtent != null && Object.hasOwnProperty.call(message, "hashTreeExtent")) {
+                let error = $root.chromeos_update_engine.Extent.verify(message.hashTreeExtent, long + 1);
                 if (error)
                     return "hashTreeExtent." + error;
             }
-            if (message.hashTreeAlgorithm != null && message.hasOwnProperty("hashTreeAlgorithm"))
+            if (message.hashTreeAlgorithm != null && Object.hasOwnProperty.call(message, "hashTreeAlgorithm"))
                 if (!$util.isString(message.hashTreeAlgorithm))
                     return "hashTreeAlgorithm: string expected";
-            if (message.hashTreeSalt != null && message.hasOwnProperty("hashTreeSalt"))
+            if (message.hashTreeSalt != null && Object.hasOwnProperty.call(message, "hashTreeSalt"))
                 if (!(message.hashTreeSalt && typeof message.hashTreeSalt.length === "number" || $util.isString(message.hashTreeSalt)))
                     return "hashTreeSalt: buffer expected";
-            if (message.fecDataExtent != null && message.hasOwnProperty("fecDataExtent")) {
-                let error = $root.chromeos_update_engine.Extent.verify(message.fecDataExtent);
+            if (message.fecDataExtent != null && Object.hasOwnProperty.call(message, "fecDataExtent")) {
+                let error = $root.chromeos_update_engine.Extent.verify(message.fecDataExtent, long + 1);
                 if (error)
                     return "fecDataExtent." + error;
             }
-            if (message.fecExtent != null && message.hasOwnProperty("fecExtent")) {
-                let error = $root.chromeos_update_engine.Extent.verify(message.fecExtent);
+            if (message.fecExtent != null && Object.hasOwnProperty.call(message, "fecExtent")) {
+                let error = $root.chromeos_update_engine.Extent.verify(message.fecExtent, long + 1);
                 if (error)
                     return "fecExtent." + error;
             }
-            if (message.fecRoots != null && message.hasOwnProperty("fecRoots"))
+            if (message.fecRoots != null && Object.hasOwnProperty.call(message, "fecRoots"))
                 if (!$util.isInteger(message.fecRoots))
                     return "fecRoots: integer expected";
-            if (message.version != null && message.hasOwnProperty("version"))
+            if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                 if (!$util.isString(message.version))
                     return "version: string expected";
-            if (message.mergeOperations != null && message.hasOwnProperty("mergeOperations")) {
+            if (message.mergeOperations != null && Object.hasOwnProperty.call(message, "mergeOperations")) {
                 if (!Array.isArray(message.mergeOperations))
                     return "mergeOperations: array expected";
                 for (let i = 0; i < message.mergeOperations.length; ++i) {
-                    let error = $root.chromeos_update_engine.CowMergeOperation.verify(message.mergeOperations[i]);
+                    let error = $root.chromeos_update_engine.CowMergeOperation.verify(message.mergeOperations[i], long + 1);
                     if (error)
                         return "mergeOperations." + error;
                 }
             }
-            if (message.estimateCowSize != null && message.hasOwnProperty("estimateCowSize"))
+            if (message.estimateCowSize != null && Object.hasOwnProperty.call(message, "estimateCowSize"))
                 if (!$util.isInteger(message.estimateCowSize) && !(message.estimateCowSize && $util.isInteger(message.estimateCowSize.low) && $util.isInteger(message.estimateCowSize.high)))
                     return "estimateCowSize: integer|Long expected";
-            if (message.estimateOpCountMax != null && message.hasOwnProperty("estimateOpCountMax"))
+            if (message.estimateOpCountMax != null && Object.hasOwnProperty.call(message, "estimateOpCountMax"))
                 if (!$util.isInteger(message.estimateOpCountMax) && !(message.estimateOpCountMax && $util.isInteger(message.estimateOpCountMax.low) && $util.isInteger(message.estimateOpCountMax.high)))
                     return "estimateOpCountMax: integer|Long expected";
             return null;
@@ -2500,9 +2763,15 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.PartitionUpdate} PartitionUpdate
          */
-        PartitionUpdate.fromObject = function fromObject(object) {
+        PartitionUpdate.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.PartitionUpdate)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.PartitionUpdate: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.PartitionUpdate();
             if (object.partitionName != null)
                 message.partitionName = String(object.partitionName);
@@ -2517,42 +2786,42 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.newPartitionSignature: array expected");
                 message.newPartitionSignature = [];
                 for (let i = 0; i < object.newPartitionSignature.length; ++i) {
-                    if (typeof object.newPartitionSignature[i] !== "object")
+                    if (!$util.isObject(object.newPartitionSignature[i]))
                         throw TypeError(".chromeos_update_engine.PartitionUpdate.newPartitionSignature: object expected");
-                    message.newPartitionSignature[i] = $root.chromeos_update_engine.Signatures.Signature.fromObject(object.newPartitionSignature[i]);
+                    message.newPartitionSignature[i] = $root.chromeos_update_engine.Signatures.Signature.fromObject(object.newPartitionSignature[i], long + 1);
                 }
             }
             if (object.oldPartitionInfo != null) {
-                if (typeof object.oldPartitionInfo !== "object")
+                if (!$util.isObject(object.oldPartitionInfo))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.oldPartitionInfo: object expected");
-                message.oldPartitionInfo = $root.chromeos_update_engine.PartitionInfo.fromObject(object.oldPartitionInfo);
+                message.oldPartitionInfo = $root.chromeos_update_engine.PartitionInfo.fromObject(object.oldPartitionInfo, long + 1);
             }
             if (object.newPartitionInfo != null) {
-                if (typeof object.newPartitionInfo !== "object")
+                if (!$util.isObject(object.newPartitionInfo))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.newPartitionInfo: object expected");
-                message.newPartitionInfo = $root.chromeos_update_engine.PartitionInfo.fromObject(object.newPartitionInfo);
+                message.newPartitionInfo = $root.chromeos_update_engine.PartitionInfo.fromObject(object.newPartitionInfo, long + 1);
             }
             if (object.operations) {
                 if (!Array.isArray(object.operations))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.operations: array expected");
                 message.operations = [];
                 for (let i = 0; i < object.operations.length; ++i) {
-                    if (typeof object.operations[i] !== "object")
+                    if (!$util.isObject(object.operations[i]))
                         throw TypeError(".chromeos_update_engine.PartitionUpdate.operations: object expected");
-                    message.operations[i] = $root.chromeos_update_engine.InstallOperation.fromObject(object.operations[i]);
+                    message.operations[i] = $root.chromeos_update_engine.InstallOperation.fromObject(object.operations[i], long + 1);
                 }
             }
             if (object.postinstallOptional != null)
                 message.postinstallOptional = Boolean(object.postinstallOptional);
             if (object.hashTreeDataExtent != null) {
-                if (typeof object.hashTreeDataExtent !== "object")
+                if (!$util.isObject(object.hashTreeDataExtent))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.hashTreeDataExtent: object expected");
-                message.hashTreeDataExtent = $root.chromeos_update_engine.Extent.fromObject(object.hashTreeDataExtent);
+                message.hashTreeDataExtent = $root.chromeos_update_engine.Extent.fromObject(object.hashTreeDataExtent, long + 1);
             }
             if (object.hashTreeExtent != null) {
-                if (typeof object.hashTreeExtent !== "object")
+                if (!$util.isObject(object.hashTreeExtent))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.hashTreeExtent: object expected");
-                message.hashTreeExtent = $root.chromeos_update_engine.Extent.fromObject(object.hashTreeExtent);
+                message.hashTreeExtent = $root.chromeos_update_engine.Extent.fromObject(object.hashTreeExtent, long + 1);
             }
             if (object.hashTreeAlgorithm != null)
                 message.hashTreeAlgorithm = String(object.hashTreeAlgorithm);
@@ -2562,14 +2831,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 else if (object.hashTreeSalt.length >= 0)
                     message.hashTreeSalt = object.hashTreeSalt;
             if (object.fecDataExtent != null) {
-                if (typeof object.fecDataExtent !== "object")
+                if (!$util.isObject(object.fecDataExtent))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.fecDataExtent: object expected");
-                message.fecDataExtent = $root.chromeos_update_engine.Extent.fromObject(object.fecDataExtent);
+                message.fecDataExtent = $root.chromeos_update_engine.Extent.fromObject(object.fecDataExtent, long + 1);
             }
             if (object.fecExtent != null) {
-                if (typeof object.fecExtent !== "object")
+                if (!$util.isObject(object.fecExtent))
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.fecExtent: object expected");
-                message.fecExtent = $root.chromeos_update_engine.Extent.fromObject(object.fecExtent);
+                message.fecExtent = $root.chromeos_update_engine.Extent.fromObject(object.fecExtent, long + 1);
             }
             if (object.fecRoots != null)
                 message.fecRoots = object.fecRoots >>> 0;
@@ -2580,14 +2849,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     throw TypeError(".chromeos_update_engine.PartitionUpdate.mergeOperations: array expected");
                 message.mergeOperations = [];
                 for (let i = 0; i < object.mergeOperations.length; ++i) {
-                    if (typeof object.mergeOperations[i] !== "object")
+                    if (!$util.isObject(object.mergeOperations[i]))
                         throw TypeError(".chromeos_update_engine.PartitionUpdate.mergeOperations: object expected");
-                    message.mergeOperations[i] = $root.chromeos_update_engine.CowMergeOperation.fromObject(object.mergeOperations[i]);
+                    message.mergeOperations[i] = $root.chromeos_update_engine.CowMergeOperation.fromObject(object.mergeOperations[i], long + 1);
                 }
             }
             if (object.estimateCowSize != null)
                 if ($util.Long)
-                    (message.estimateCowSize = $util.Long.fromValue(object.estimateCowSize)).unsigned = true;
+                    message.estimateCowSize = $util.Long.fromValue(object.estimateCowSize, true);
                 else if (typeof object.estimateCowSize === "string")
                     message.estimateCowSize = parseInt(object.estimateCowSize, 10);
                 else if (typeof object.estimateCowSize === "number")
@@ -2596,7 +2865,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     message.estimateCowSize = new $util.LongBits(object.estimateCowSize.low >>> 0, object.estimateCowSize.high >>> 0).toNumber(true);
             if (object.estimateOpCountMax != null)
                 if ($util.Long)
-                    (message.estimateOpCountMax = $util.Long.fromValue(object.estimateOpCountMax)).unsigned = true;
+                    message.estimateOpCountMax = $util.Long.fromValue(object.estimateOpCountMax, true);
                 else if (typeof object.estimateOpCountMax === "string")
                     message.estimateOpCountMax = parseInt(object.estimateOpCountMax, 10);
                 else if (typeof object.estimateOpCountMax === "number")
@@ -2615,9 +2884,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        PartitionUpdate.toObject = function toObject(message, options) {
+        PartitionUpdate.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults) {
                 object.newPartitionSignature = [];
@@ -2648,67 +2921,71 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 object.version = "";
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.estimateCowSize = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.estimateCowSize = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.estimateCowSize = options.longs === String ? "0" : 0;
+                    object.estimateCowSize = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.estimateOpCountMax = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.estimateOpCountMax = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.estimateOpCountMax = options.longs === String ? "0" : 0;
+                    object.estimateOpCountMax = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
             }
-            if (message.partitionName != null && message.hasOwnProperty("partitionName"))
+            if (message.partitionName != null && Object.hasOwnProperty.call(message, "partitionName"))
                 object.partitionName = message.partitionName;
-            if (message.runPostinstall != null && message.hasOwnProperty("runPostinstall"))
+            if (message.runPostinstall != null && Object.hasOwnProperty.call(message, "runPostinstall"))
                 object.runPostinstall = message.runPostinstall;
-            if (message.postinstallPath != null && message.hasOwnProperty("postinstallPath"))
+            if (message.postinstallPath != null && Object.hasOwnProperty.call(message, "postinstallPath"))
                 object.postinstallPath = message.postinstallPath;
-            if (message.filesystemType != null && message.hasOwnProperty("filesystemType"))
+            if (message.filesystemType != null && Object.hasOwnProperty.call(message, "filesystemType"))
                 object.filesystemType = message.filesystemType;
             if (message.newPartitionSignature && message.newPartitionSignature.length) {
                 object.newPartitionSignature = [];
                 for (let j = 0; j < message.newPartitionSignature.length; ++j)
-                    object.newPartitionSignature[j] = $root.chromeos_update_engine.Signatures.Signature.toObject(message.newPartitionSignature[j], options);
+                    object.newPartitionSignature[j] = $root.chromeos_update_engine.Signatures.Signature.toObject(message.newPartitionSignature[j], options, q + 1);
             }
-            if (message.oldPartitionInfo != null && message.hasOwnProperty("oldPartitionInfo"))
-                object.oldPartitionInfo = $root.chromeos_update_engine.PartitionInfo.toObject(message.oldPartitionInfo, options);
-            if (message.newPartitionInfo != null && message.hasOwnProperty("newPartitionInfo"))
-                object.newPartitionInfo = $root.chromeos_update_engine.PartitionInfo.toObject(message.newPartitionInfo, options);
+            if (message.oldPartitionInfo != null && Object.hasOwnProperty.call(message, "oldPartitionInfo"))
+                object.oldPartitionInfo = $root.chromeos_update_engine.PartitionInfo.toObject(message.oldPartitionInfo, options, q + 1);
+            if (message.newPartitionInfo != null && Object.hasOwnProperty.call(message, "newPartitionInfo"))
+                object.newPartitionInfo = $root.chromeos_update_engine.PartitionInfo.toObject(message.newPartitionInfo, options, q + 1);
             if (message.operations && message.operations.length) {
                 object.operations = [];
                 for (let j = 0; j < message.operations.length; ++j)
-                    object.operations[j] = $root.chromeos_update_engine.InstallOperation.toObject(message.operations[j], options);
+                    object.operations[j] = $root.chromeos_update_engine.InstallOperation.toObject(message.operations[j], options, q + 1);
             }
-            if (message.postinstallOptional != null && message.hasOwnProperty("postinstallOptional"))
+            if (message.postinstallOptional != null && Object.hasOwnProperty.call(message, "postinstallOptional"))
                 object.postinstallOptional = message.postinstallOptional;
-            if (message.hashTreeDataExtent != null && message.hasOwnProperty("hashTreeDataExtent"))
-                object.hashTreeDataExtent = $root.chromeos_update_engine.Extent.toObject(message.hashTreeDataExtent, options);
-            if (message.hashTreeExtent != null && message.hasOwnProperty("hashTreeExtent"))
-                object.hashTreeExtent = $root.chromeos_update_engine.Extent.toObject(message.hashTreeExtent, options);
-            if (message.hashTreeAlgorithm != null && message.hasOwnProperty("hashTreeAlgorithm"))
+            if (message.hashTreeDataExtent != null && Object.hasOwnProperty.call(message, "hashTreeDataExtent"))
+                object.hashTreeDataExtent = $root.chromeos_update_engine.Extent.toObject(message.hashTreeDataExtent, options, q + 1);
+            if (message.hashTreeExtent != null && Object.hasOwnProperty.call(message, "hashTreeExtent"))
+                object.hashTreeExtent = $root.chromeos_update_engine.Extent.toObject(message.hashTreeExtent, options, q + 1);
+            if (message.hashTreeAlgorithm != null && Object.hasOwnProperty.call(message, "hashTreeAlgorithm"))
                 object.hashTreeAlgorithm = message.hashTreeAlgorithm;
-            if (message.hashTreeSalt != null && message.hasOwnProperty("hashTreeSalt"))
+            if (message.hashTreeSalt != null && Object.hasOwnProperty.call(message, "hashTreeSalt"))
                 object.hashTreeSalt = options.bytes === String ? $util.base64.encode(message.hashTreeSalt, 0, message.hashTreeSalt.length) : options.bytes === Array ? Array.prototype.slice.call(message.hashTreeSalt) : message.hashTreeSalt;
-            if (message.fecDataExtent != null && message.hasOwnProperty("fecDataExtent"))
-                object.fecDataExtent = $root.chromeos_update_engine.Extent.toObject(message.fecDataExtent, options);
-            if (message.fecExtent != null && message.hasOwnProperty("fecExtent"))
-                object.fecExtent = $root.chromeos_update_engine.Extent.toObject(message.fecExtent, options);
-            if (message.fecRoots != null && message.hasOwnProperty("fecRoots"))
+            if (message.fecDataExtent != null && Object.hasOwnProperty.call(message, "fecDataExtent"))
+                object.fecDataExtent = $root.chromeos_update_engine.Extent.toObject(message.fecDataExtent, options, q + 1);
+            if (message.fecExtent != null && Object.hasOwnProperty.call(message, "fecExtent"))
+                object.fecExtent = $root.chromeos_update_engine.Extent.toObject(message.fecExtent, options, q + 1);
+            if (message.fecRoots != null && Object.hasOwnProperty.call(message, "fecRoots"))
                 object.fecRoots = message.fecRoots;
-            if (message.version != null && message.hasOwnProperty("version"))
+            if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                 object.version = message.version;
             if (message.mergeOperations && message.mergeOperations.length) {
                 object.mergeOperations = [];
                 for (let j = 0; j < message.mergeOperations.length; ++j)
-                    object.mergeOperations[j] = $root.chromeos_update_engine.CowMergeOperation.toObject(message.mergeOperations[j], options);
+                    object.mergeOperations[j] = $root.chromeos_update_engine.CowMergeOperation.toObject(message.mergeOperations[j], options, q + 1);
             }
-            if (message.estimateCowSize != null && message.hasOwnProperty("estimateCowSize"))
-                if (typeof message.estimateCowSize === "number")
+            if (message.estimateCowSize != null && Object.hasOwnProperty.call(message, "estimateCowSize"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.estimateCowSize = typeof message.estimateCowSize === "number" ? BigInt(message.estimateCowSize) : $util.Long.fromBits(message.estimateCowSize.low >>> 0, message.estimateCowSize.high >>> 0, true).toBigInt();
+                else if (typeof message.estimateCowSize === "number")
                     object.estimateCowSize = options.longs === String ? String(message.estimateCowSize) : message.estimateCowSize;
                 else
                     object.estimateCowSize = options.longs === String ? $util.Long.prototype.toString.call(message.estimateCowSize) : options.longs === Number ? new $util.LongBits(message.estimateCowSize.low >>> 0, message.estimateCowSize.high >>> 0).toNumber(true) : message.estimateCowSize;
-            if (message.estimateOpCountMax != null && message.hasOwnProperty("estimateOpCountMax"))
-                if (typeof message.estimateOpCountMax === "number")
+            if (message.estimateOpCountMax != null && Object.hasOwnProperty.call(message, "estimateOpCountMax"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.estimateOpCountMax = typeof message.estimateOpCountMax === "number" ? BigInt(message.estimateOpCountMax) : $util.Long.fromBits(message.estimateOpCountMax.low >>> 0, message.estimateOpCountMax.high >>> 0, true).toBigInt();
+                else if (typeof message.estimateOpCountMax === "number")
                     object.estimateOpCountMax = options.longs === String ? String(message.estimateOpCountMax) : message.estimateOpCountMax;
                 else
                     object.estimateOpCountMax = options.longs === String ? $util.Long.prototype.toString.call(message.estimateOpCountMax) : options.longs === Number ? new $util.LongBits(message.estimateOpCountMax.low >>> 0, message.estimateOpCountMax.high >>> 0).toNumber(true) : message.estimateOpCountMax;
@@ -2767,7 +3044,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.partitionNames = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -2816,9 +3093,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        DynamicPartitionGroup.encode = function encode(message, writer) {
+        DynamicPartitionGroup.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             writer.uint32(/* id 1, wireType 2 =*/10).string(message.name);
             if (message.size != null && Object.hasOwnProperty.call(message, "size"))
                 writer.uint32(/* id 2, wireType 0 =*/16).uint64(message.size);
@@ -2838,7 +3119,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         DynamicPartitionGroup.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -2852,10 +3133,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        DynamicPartitionGroup.decode = function decode(reader, length, error) {
+        DynamicPartitionGroup.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.DynamicPartitionGroup();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.DynamicPartitionGroup();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -2876,11 +3171,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
             }
-            if (!message.hasOwnProperty("name"))
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            if (!Object.hasOwnProperty.call(message, "name"))
                 throw $util.ProtocolError("missing required 'name'", { instance: message });
             return message;
         };
@@ -2909,15 +3209,19 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        DynamicPartitionGroup.verify = function verify(message) {
+        DynamicPartitionGroup.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
             if (!$util.isString(message.name))
                 return "name: string expected";
-            if (message.size != null && message.hasOwnProperty("size"))
+            if (message.size != null && Object.hasOwnProperty.call(message, "size"))
                 if (!$util.isInteger(message.size) && !(message.size && $util.isInteger(message.size.low) && $util.isInteger(message.size.high)))
                     return "size: integer|Long expected";
-            if (message.partitionNames != null && message.hasOwnProperty("partitionNames")) {
+            if (message.partitionNames != null && Object.hasOwnProperty.call(message, "partitionNames")) {
                 if (!Array.isArray(message.partitionNames))
                     return "partitionNames: array expected";
                 for (let i = 0; i < message.partitionNames.length; ++i)
@@ -2935,15 +3239,21 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.DynamicPartitionGroup} DynamicPartitionGroup
          */
-        DynamicPartitionGroup.fromObject = function fromObject(object) {
+        DynamicPartitionGroup.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.DynamicPartitionGroup)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.DynamicPartitionGroup: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.DynamicPartitionGroup();
             if (object.name != null)
                 message.name = String(object.name);
             if (object.size != null)
                 if ($util.Long)
-                    (message.size = $util.Long.fromValue(object.size)).unsigned = true;
+                    message.size = $util.Long.fromValue(object.size, true);
                 else if (typeof object.size === "string")
                     message.size = parseInt(object.size, 10);
                 else if (typeof object.size === "number")
@@ -2969,9 +3279,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        DynamicPartitionGroup.toObject = function toObject(message, options) {
+        DynamicPartitionGroup.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults)
                 object.partitionNames = [];
@@ -2979,14 +3293,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 object.name = "";
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.size = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.size = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.size = options.longs === String ? "0" : 0;
+                    object.size = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
             }
-            if (message.name != null && message.hasOwnProperty("name"))
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
                 object.name = message.name;
-            if (message.size != null && message.hasOwnProperty("size"))
-                if (typeof message.size === "number")
+            if (message.size != null && Object.hasOwnProperty.call(message, "size"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.size = typeof message.size === "number" ? BigInt(message.size) : $util.Long.fromBits(message.size.low >>> 0, message.size.high >>> 0, true).toBigInt();
+                else if (typeof message.size === "number")
                     object.size = options.longs === String ? String(message.size) : message.size;
                 else
                     object.size = options.longs === String ? $util.Long.prototype.toString.call(message.size) : options.longs === Number ? new $util.LongBits(message.size.low >>> 0, message.size.high >>> 0).toNumber(true) : message.size;
@@ -3048,7 +3364,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
         function VABCFeatureSet(properties) {
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -3089,9 +3405,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        VABCFeatureSet.encode = function encode(message, writer) {
+        VABCFeatureSet.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.threaded != null && Object.hasOwnProperty.call(message, "threaded"))
                 writer.uint32(/* id 1, wireType 0 =*/8).bool(message.threaded);
             if (message.batchWrites != null && Object.hasOwnProperty.call(message, "batchWrites"))
@@ -3109,7 +3429,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         VABCFeatureSet.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -3123,10 +3443,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        VABCFeatureSet.decode = function decode(reader, length, error) {
+        VABCFeatureSet.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.VABCFeatureSet();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.VABCFeatureSet();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -3141,9 +3475,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -3172,13 +3511,17 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        VABCFeatureSet.verify = function verify(message) {
+        VABCFeatureSet.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.threaded != null && message.hasOwnProperty("threaded"))
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.threaded != null && Object.hasOwnProperty.call(message, "threaded"))
                 if (typeof message.threaded !== "boolean")
                     return "threaded: boolean expected";
-            if (message.batchWrites != null && message.hasOwnProperty("batchWrites"))
+            if (message.batchWrites != null && Object.hasOwnProperty.call(message, "batchWrites"))
                 if (typeof message.batchWrites !== "boolean")
                     return "batchWrites: boolean expected";
             return null;
@@ -3192,9 +3535,15 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.VABCFeatureSet} VABCFeatureSet
          */
-        VABCFeatureSet.fromObject = function fromObject(object) {
+        VABCFeatureSet.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.VABCFeatureSet)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.VABCFeatureSet: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.VABCFeatureSet();
             if (object.threaded != null)
                 message.threaded = Boolean(object.threaded);
@@ -3212,17 +3561,21 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        VABCFeatureSet.toObject = function toObject(message, options) {
+        VABCFeatureSet.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
                 object.threaded = false;
                 object.batchWrites = false;
             }
-            if (message.threaded != null && message.hasOwnProperty("threaded"))
+            if (message.threaded != null && Object.hasOwnProperty.call(message, "threaded"))
                 object.threaded = message.threaded;
-            if (message.batchWrites != null && message.hasOwnProperty("batchWrites"))
+            if (message.batchWrites != null && Object.hasOwnProperty.call(message, "batchWrites"))
                 object.batchWrites = message.batchWrites;
             return object;
         };
@@ -3284,7 +3637,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.groups = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -3373,12 +3726,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        DynamicPartitionMetadata.encode = function encode(message, writer) {
+        DynamicPartitionMetadata.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.groups != null && message.groups.length)
                 for (let i = 0; i < message.groups.length; ++i)
-                    $root.chromeos_update_engine.DynamicPartitionGroup.encode(message.groups[i], writer.uint32(/* id 1, wireType 2 =*/10).fork()).ldelim();
+                    $root.chromeos_update_engine.DynamicPartitionGroup.encode(message.groups[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), q + 1).ldelim();
             if (message.snapshotEnabled != null && Object.hasOwnProperty.call(message, "snapshotEnabled"))
                 writer.uint32(/* id 2, wireType 0 =*/16).bool(message.snapshotEnabled);
             if (message.vabcEnabled != null && Object.hasOwnProperty.call(message, "vabcEnabled"))
@@ -3388,7 +3745,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             if (message.cowVersion != null && Object.hasOwnProperty.call(message, "cowVersion"))
                 writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.cowVersion);
             if (message.vabcFeatureSet != null && Object.hasOwnProperty.call(message, "vabcFeatureSet"))
-                $root.chromeos_update_engine.VABCFeatureSet.encode(message.vabcFeatureSet, writer.uint32(/* id 6, wireType 2 =*/50).fork()).ldelim();
+                $root.chromeos_update_engine.VABCFeatureSet.encode(message.vabcFeatureSet, writer.uint32(/* id 6, wireType 2 =*/50).fork(), q + 1).ldelim();
             if (message.compressionFactor != null && Object.hasOwnProperty.call(message, "compressionFactor"))
                 writer.uint32(/* id 7, wireType 0 =*/56).uint64(message.compressionFactor);
             if (message.disableUblk != null && Object.hasOwnProperty.call(message, "disableUblk"))
@@ -3406,7 +3763,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         DynamicPartitionMetadata.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -3420,10 +3777,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        DynamicPartitionMetadata.decode = function decode(reader, length, error) {
+        DynamicPartitionMetadata.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.DynamicPartitionMetadata();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.DynamicPartitionMetadata();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -3432,7 +3803,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 1: {
                         if (!(message.groups && message.groups.length))
                             message.groups = [];
-                        message.groups.push($root.chromeos_update_engine.DynamicPartitionGroup.decode(reader, reader.uint32()));
+                        message.groups.push($root.chromeos_update_engine.DynamicPartitionGroup.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 2: {
@@ -3452,7 +3823,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 case 6: {
-                        message.vabcFeatureSet = $root.chromeos_update_engine.VABCFeatureSet.decode(reader, reader.uint32());
+                        message.vabcFeatureSet = $root.chromeos_update_engine.VABCFeatureSet.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 7: {
@@ -3464,9 +3835,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -3495,39 +3871,43 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        DynamicPartitionMetadata.verify = function verify(message) {
+        DynamicPartitionMetadata.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.groups != null && message.hasOwnProperty("groups")) {
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.groups != null && Object.hasOwnProperty.call(message, "groups")) {
                 if (!Array.isArray(message.groups))
                     return "groups: array expected";
                 for (let i = 0; i < message.groups.length; ++i) {
-                    let error = $root.chromeos_update_engine.DynamicPartitionGroup.verify(message.groups[i]);
+                    let error = $root.chromeos_update_engine.DynamicPartitionGroup.verify(message.groups[i], long + 1);
                     if (error)
                         return "groups." + error;
                 }
             }
-            if (message.snapshotEnabled != null && message.hasOwnProperty("snapshotEnabled"))
+            if (message.snapshotEnabled != null && Object.hasOwnProperty.call(message, "snapshotEnabled"))
                 if (typeof message.snapshotEnabled !== "boolean")
                     return "snapshotEnabled: boolean expected";
-            if (message.vabcEnabled != null && message.hasOwnProperty("vabcEnabled"))
+            if (message.vabcEnabled != null && Object.hasOwnProperty.call(message, "vabcEnabled"))
                 if (typeof message.vabcEnabled !== "boolean")
                     return "vabcEnabled: boolean expected";
-            if (message.vabcCompressionParam != null && message.hasOwnProperty("vabcCompressionParam"))
+            if (message.vabcCompressionParam != null && Object.hasOwnProperty.call(message, "vabcCompressionParam"))
                 if (!$util.isString(message.vabcCompressionParam))
                     return "vabcCompressionParam: string expected";
-            if (message.cowVersion != null && message.hasOwnProperty("cowVersion"))
+            if (message.cowVersion != null && Object.hasOwnProperty.call(message, "cowVersion"))
                 if (!$util.isInteger(message.cowVersion))
                     return "cowVersion: integer expected";
-            if (message.vabcFeatureSet != null && message.hasOwnProperty("vabcFeatureSet")) {
-                let error = $root.chromeos_update_engine.VABCFeatureSet.verify(message.vabcFeatureSet);
+            if (message.vabcFeatureSet != null && Object.hasOwnProperty.call(message, "vabcFeatureSet")) {
+                let error = $root.chromeos_update_engine.VABCFeatureSet.verify(message.vabcFeatureSet, long + 1);
                 if (error)
                     return "vabcFeatureSet." + error;
             }
-            if (message.compressionFactor != null && message.hasOwnProperty("compressionFactor"))
+            if (message.compressionFactor != null && Object.hasOwnProperty.call(message, "compressionFactor"))
                 if (!$util.isInteger(message.compressionFactor) && !(message.compressionFactor && $util.isInteger(message.compressionFactor.low) && $util.isInteger(message.compressionFactor.high)))
                     return "compressionFactor: integer|Long expected";
-            if (message.disableUblk != null && message.hasOwnProperty("disableUblk"))
+            if (message.disableUblk != null && Object.hasOwnProperty.call(message, "disableUblk"))
                 if (typeof message.disableUblk !== "boolean")
                     return "disableUblk: boolean expected";
             return null;
@@ -3541,18 +3921,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.DynamicPartitionMetadata} DynamicPartitionMetadata
          */
-        DynamicPartitionMetadata.fromObject = function fromObject(object) {
+        DynamicPartitionMetadata.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.DynamicPartitionMetadata)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.DynamicPartitionMetadata: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.DynamicPartitionMetadata();
             if (object.groups) {
                 if (!Array.isArray(object.groups))
                     throw TypeError(".chromeos_update_engine.DynamicPartitionMetadata.groups: array expected");
                 message.groups = [];
                 for (let i = 0; i < object.groups.length; ++i) {
-                    if (typeof object.groups[i] !== "object")
+                    if (!$util.isObject(object.groups[i]))
                         throw TypeError(".chromeos_update_engine.DynamicPartitionMetadata.groups: object expected");
-                    message.groups[i] = $root.chromeos_update_engine.DynamicPartitionGroup.fromObject(object.groups[i]);
+                    message.groups[i] = $root.chromeos_update_engine.DynamicPartitionGroup.fromObject(object.groups[i], long + 1);
                 }
             }
             if (object.snapshotEnabled != null)
@@ -3564,13 +3950,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             if (object.cowVersion != null)
                 message.cowVersion = object.cowVersion >>> 0;
             if (object.vabcFeatureSet != null) {
-                if (typeof object.vabcFeatureSet !== "object")
+                if (!$util.isObject(object.vabcFeatureSet))
                     throw TypeError(".chromeos_update_engine.DynamicPartitionMetadata.vabcFeatureSet: object expected");
-                message.vabcFeatureSet = $root.chromeos_update_engine.VABCFeatureSet.fromObject(object.vabcFeatureSet);
+                message.vabcFeatureSet = $root.chromeos_update_engine.VABCFeatureSet.fromObject(object.vabcFeatureSet, long + 1);
             }
             if (object.compressionFactor != null)
                 if ($util.Long)
-                    (message.compressionFactor = $util.Long.fromValue(object.compressionFactor)).unsigned = true;
+                    message.compressionFactor = $util.Long.fromValue(object.compressionFactor, true);
                 else if (typeof object.compressionFactor === "string")
                     message.compressionFactor = parseInt(object.compressionFactor, 10);
                 else if (typeof object.compressionFactor === "number")
@@ -3591,9 +3977,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        DynamicPartitionMetadata.toObject = function toObject(message, options) {
+        DynamicPartitionMetadata.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults)
                 object.groups = [];
@@ -3605,32 +3995,34 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 object.vabcFeatureSet = null;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.compressionFactor = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.compressionFactor = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.compressionFactor = options.longs === String ? "0" : 0;
+                    object.compressionFactor = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.disableUblk = false;
             }
             if (message.groups && message.groups.length) {
                 object.groups = [];
                 for (let j = 0; j < message.groups.length; ++j)
-                    object.groups[j] = $root.chromeos_update_engine.DynamicPartitionGroup.toObject(message.groups[j], options);
+                    object.groups[j] = $root.chromeos_update_engine.DynamicPartitionGroup.toObject(message.groups[j], options, q + 1);
             }
-            if (message.snapshotEnabled != null && message.hasOwnProperty("snapshotEnabled"))
+            if (message.snapshotEnabled != null && Object.hasOwnProperty.call(message, "snapshotEnabled"))
                 object.snapshotEnabled = message.snapshotEnabled;
-            if (message.vabcEnabled != null && message.hasOwnProperty("vabcEnabled"))
+            if (message.vabcEnabled != null && Object.hasOwnProperty.call(message, "vabcEnabled"))
                 object.vabcEnabled = message.vabcEnabled;
-            if (message.vabcCompressionParam != null && message.hasOwnProperty("vabcCompressionParam"))
+            if (message.vabcCompressionParam != null && Object.hasOwnProperty.call(message, "vabcCompressionParam"))
                 object.vabcCompressionParam = message.vabcCompressionParam;
-            if (message.cowVersion != null && message.hasOwnProperty("cowVersion"))
+            if (message.cowVersion != null && Object.hasOwnProperty.call(message, "cowVersion"))
                 object.cowVersion = message.cowVersion;
-            if (message.vabcFeatureSet != null && message.hasOwnProperty("vabcFeatureSet"))
-                object.vabcFeatureSet = $root.chromeos_update_engine.VABCFeatureSet.toObject(message.vabcFeatureSet, options);
-            if (message.compressionFactor != null && message.hasOwnProperty("compressionFactor"))
-                if (typeof message.compressionFactor === "number")
+            if (message.vabcFeatureSet != null && Object.hasOwnProperty.call(message, "vabcFeatureSet"))
+                object.vabcFeatureSet = $root.chromeos_update_engine.VABCFeatureSet.toObject(message.vabcFeatureSet, options, q + 1);
+            if (message.compressionFactor != null && Object.hasOwnProperty.call(message, "compressionFactor"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.compressionFactor = typeof message.compressionFactor === "number" ? BigInt(message.compressionFactor) : $util.Long.fromBits(message.compressionFactor.low >>> 0, message.compressionFactor.high >>> 0, true).toBigInt();
+                else if (typeof message.compressionFactor === "number")
                     object.compressionFactor = options.longs === String ? String(message.compressionFactor) : message.compressionFactor;
                 else
                     object.compressionFactor = options.longs === String ? $util.Long.prototype.toString.call(message.compressionFactor) : options.longs === Number ? new $util.LongBits(message.compressionFactor.low >>> 0, message.compressionFactor.high >>> 0).toNumber(true) : message.compressionFactor;
-            if (message.disableUblk != null && message.hasOwnProperty("disableUblk"))
+            if (message.disableUblk != null && Object.hasOwnProperty.call(message, "disableUblk"))
                 object.disableUblk = message.disableUblk;
             return object;
         };
@@ -3687,7 +4079,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
         function ApexInfo(properties) {
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -3744,9 +4136,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        ApexInfo.encode = function encode(message, writer) {
+        ApexInfo.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.packageName != null && Object.hasOwnProperty.call(message, "packageName"))
                 writer.uint32(/* id 1, wireType 2 =*/10).string(message.packageName);
             if (message.version != null && Object.hasOwnProperty.call(message, "version"))
@@ -3768,7 +4164,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         ApexInfo.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -3782,10 +4178,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        ApexInfo.decode = function decode(reader, length, error) {
+        ApexInfo.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.ApexInfo();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.ApexInfo();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -3808,9 +4218,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -3839,19 +4254,23 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        ApexInfo.verify = function verify(message) {
+        ApexInfo.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.packageName != null && message.hasOwnProperty("packageName"))
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.packageName != null && Object.hasOwnProperty.call(message, "packageName"))
                 if (!$util.isString(message.packageName))
                     return "packageName: string expected";
-            if (message.version != null && message.hasOwnProperty("version"))
+            if (message.version != null && Object.hasOwnProperty.call(message, "version"))
                 if (!$util.isInteger(message.version) && !(message.version && $util.isInteger(message.version.low) && $util.isInteger(message.version.high)))
                     return "version: integer|Long expected";
-            if (message.isCompressed != null && message.hasOwnProperty("isCompressed"))
+            if (message.isCompressed != null && Object.hasOwnProperty.call(message, "isCompressed"))
                 if (typeof message.isCompressed !== "boolean")
                     return "isCompressed: boolean expected";
-            if (message.decompressedSize != null && message.hasOwnProperty("decompressedSize"))
+            if (message.decompressedSize != null && Object.hasOwnProperty.call(message, "decompressedSize"))
                 if (!$util.isInteger(message.decompressedSize) && !(message.decompressedSize && $util.isInteger(message.decompressedSize.low) && $util.isInteger(message.decompressedSize.high)))
                     return "decompressedSize: integer|Long expected";
             return null;
@@ -3865,15 +4284,21 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.ApexInfo} ApexInfo
          */
-        ApexInfo.fromObject = function fromObject(object) {
+        ApexInfo.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.ApexInfo)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.ApexInfo: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.ApexInfo();
             if (object.packageName != null)
                 message.packageName = String(object.packageName);
             if (object.version != null)
                 if ($util.Long)
-                    (message.version = $util.Long.fromValue(object.version)).unsigned = false;
+                    message.version = $util.Long.fromValue(object.version, false);
                 else if (typeof object.version === "string")
                     message.version = parseInt(object.version, 10);
                 else if (typeof object.version === "number")
@@ -3884,7 +4309,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 message.isCompressed = Boolean(object.isCompressed);
             if (object.decompressedSize != null)
                 if ($util.Long)
-                    (message.decompressedSize = $util.Long.fromValue(object.decompressedSize)).unsigned = false;
+                    message.decompressedSize = $util.Long.fromValue(object.decompressedSize, false);
                 else if (typeof object.decompressedSize === "string")
                     message.decompressedSize = parseInt(object.decompressedSize, 10);
                 else if (typeof object.decompressedSize === "number")
@@ -3903,35 +4328,43 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        ApexInfo.toObject = function toObject(message, options) {
+        ApexInfo.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
                 object.packageName = "";
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, false);
-                    object.version = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.version = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.version = options.longs === String ? "0" : 0;
+                    object.version = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.isCompressed = false;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, false);
-                    object.decompressedSize = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.decompressedSize = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.decompressedSize = options.longs === String ? "0" : 0;
+                    object.decompressedSize = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
             }
-            if (message.packageName != null && message.hasOwnProperty("packageName"))
+            if (message.packageName != null && Object.hasOwnProperty.call(message, "packageName"))
                 object.packageName = message.packageName;
-            if (message.version != null && message.hasOwnProperty("version"))
-                if (typeof message.version === "number")
+            if (message.version != null && Object.hasOwnProperty.call(message, "version"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.version = typeof message.version === "number" ? BigInt(message.version) : $util.Long.fromBits(message.version.low >>> 0, message.version.high >>> 0, false).toBigInt();
+                else if (typeof message.version === "number")
                     object.version = options.longs === String ? String(message.version) : message.version;
                 else
                     object.version = options.longs === String ? $util.Long.prototype.toString.call(message.version) : options.longs === Number ? new $util.LongBits(message.version.low >>> 0, message.version.high >>> 0).toNumber() : message.version;
-            if (message.isCompressed != null && message.hasOwnProperty("isCompressed"))
+            if (message.isCompressed != null && Object.hasOwnProperty.call(message, "isCompressed"))
                 object.isCompressed = message.isCompressed;
-            if (message.decompressedSize != null && message.hasOwnProperty("decompressedSize"))
-                if (typeof message.decompressedSize === "number")
+            if (message.decompressedSize != null && Object.hasOwnProperty.call(message, "decompressedSize"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.decompressedSize = typeof message.decompressedSize === "number" ? BigInt(message.decompressedSize) : $util.Long.fromBits(message.decompressedSize.low >>> 0, message.decompressedSize.high >>> 0, false).toBigInt();
+                else if (typeof message.decompressedSize === "number")
                     object.decompressedSize = options.longs === String ? String(message.decompressedSize) : message.decompressedSize;
                 else
                     object.decompressedSize = options.longs === String ? $util.Long.prototype.toString.call(message.decompressedSize) : options.longs === Number ? new $util.LongBits(message.decompressedSize.low >>> 0, message.decompressedSize.high >>> 0).toNumber() : message.decompressedSize;
@@ -3988,7 +4421,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.apexInfo = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -4021,12 +4454,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        ApexMetadata.encode = function encode(message, writer) {
+        ApexMetadata.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.apexInfo != null && message.apexInfo.length)
                 for (let i = 0; i < message.apexInfo.length; ++i)
-                    $root.chromeos_update_engine.ApexInfo.encode(message.apexInfo[i], writer.uint32(/* id 1, wireType 2 =*/10).fork()).ldelim();
+                    $root.chromeos_update_engine.ApexInfo.encode(message.apexInfo[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), q + 1).ldelim();
             return writer;
         };
 
@@ -4040,7 +4477,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         ApexMetadata.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -4054,10 +4491,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        ApexMetadata.decode = function decode(reader, length, error) {
+        ApexMetadata.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.ApexMetadata();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.ApexMetadata();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -4066,13 +4517,18 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 1: {
                         if (!(message.apexInfo && message.apexInfo.length))
                             message.apexInfo = [];
-                        message.apexInfo.push($root.chromeos_update_engine.ApexInfo.decode(reader, reader.uint32()));
+                        message.apexInfo.push($root.chromeos_update_engine.ApexInfo.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -4101,14 +4557,18 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        ApexMetadata.verify = function verify(message) {
+        ApexMetadata.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.apexInfo != null && message.hasOwnProperty("apexInfo")) {
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.apexInfo != null && Object.hasOwnProperty.call(message, "apexInfo")) {
                 if (!Array.isArray(message.apexInfo))
                     return "apexInfo: array expected";
                 for (let i = 0; i < message.apexInfo.length; ++i) {
-                    let error = $root.chromeos_update_engine.ApexInfo.verify(message.apexInfo[i]);
+                    let error = $root.chromeos_update_engine.ApexInfo.verify(message.apexInfo[i], long + 1);
                     if (error)
                         return "apexInfo." + error;
                 }
@@ -4124,18 +4584,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.ApexMetadata} ApexMetadata
          */
-        ApexMetadata.fromObject = function fromObject(object) {
+        ApexMetadata.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.ApexMetadata)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.ApexMetadata: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.ApexMetadata();
             if (object.apexInfo) {
                 if (!Array.isArray(object.apexInfo))
                     throw TypeError(".chromeos_update_engine.ApexMetadata.apexInfo: array expected");
                 message.apexInfo = [];
                 for (let i = 0; i < object.apexInfo.length; ++i) {
-                    if (typeof object.apexInfo[i] !== "object")
+                    if (!$util.isObject(object.apexInfo[i]))
                         throw TypeError(".chromeos_update_engine.ApexMetadata.apexInfo: object expected");
-                    message.apexInfo[i] = $root.chromeos_update_engine.ApexInfo.fromObject(object.apexInfo[i]);
+                    message.apexInfo[i] = $root.chromeos_update_engine.ApexInfo.fromObject(object.apexInfo[i], long + 1);
                 }
             }
             return message;
@@ -4150,16 +4616,20 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        ApexMetadata.toObject = function toObject(message, options) {
+        ApexMetadata.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults)
                 object.apexInfo = [];
             if (message.apexInfo && message.apexInfo.length) {
                 object.apexInfo = [];
                 for (let j = 0; j < message.apexInfo.length; ++j)
-                    object.apexInfo[j] = $root.chromeos_update_engine.ApexInfo.toObject(message.apexInfo[j], options);
+                    object.apexInfo[j] = $root.chromeos_update_engine.ApexInfo.toObject(message.apexInfo[j], options, q + 1);
             }
             return object;
         };
@@ -4224,7 +4694,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
             this.apexInfo = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                    if (properties[keys[i]] != null)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
                         this[keys[i]] = properties[keys[i]];
         }
 
@@ -4329,9 +4799,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.Writer} [writer] Writer to encode to
          * @returns {$protobuf.Writer} Writer
          */
-        DeltaArchiveManifest.encode = function encode(message, writer) {
+        DeltaArchiveManifest.encode = function encode(message, writer, q) {
             if (!writer)
                 writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             if (message.blockSize != null && Object.hasOwnProperty.call(message, "blockSize"))
                 writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.blockSize);
             if (message.signaturesOffset != null && Object.hasOwnProperty.call(message, "signaturesOffset"))
@@ -4342,16 +4816,16 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.minorVersion);
             if (message.partitions != null && message.partitions.length)
                 for (let i = 0; i < message.partitions.length; ++i)
-                    $root.chromeos_update_engine.PartitionUpdate.encode(message.partitions[i], writer.uint32(/* id 13, wireType 2 =*/106).fork()).ldelim();
+                    $root.chromeos_update_engine.PartitionUpdate.encode(message.partitions[i], writer.uint32(/* id 13, wireType 2 =*/106).fork(), q + 1).ldelim();
             if (message.maxTimestamp != null && Object.hasOwnProperty.call(message, "maxTimestamp"))
                 writer.uint32(/* id 14, wireType 0 =*/112).int64(message.maxTimestamp);
             if (message.dynamicPartitionMetadata != null && Object.hasOwnProperty.call(message, "dynamicPartitionMetadata"))
-                $root.chromeos_update_engine.DynamicPartitionMetadata.encode(message.dynamicPartitionMetadata, writer.uint32(/* id 15, wireType 2 =*/122).fork()).ldelim();
+                $root.chromeos_update_engine.DynamicPartitionMetadata.encode(message.dynamicPartitionMetadata, writer.uint32(/* id 15, wireType 2 =*/122).fork(), q + 1).ldelim();
             if (message.partialUpdate != null && Object.hasOwnProperty.call(message, "partialUpdate"))
                 writer.uint32(/* id 16, wireType 0 =*/128).bool(message.partialUpdate);
             if (message.apexInfo != null && message.apexInfo.length)
                 for (let i = 0; i < message.apexInfo.length; ++i)
-                    $root.chromeos_update_engine.ApexInfo.encode(message.apexInfo[i], writer.uint32(/* id 17, wireType 2 =*/138).fork()).ldelim();
+                    $root.chromeos_update_engine.ApexInfo.encode(message.apexInfo[i], writer.uint32(/* id 17, wireType 2 =*/138).fork(), q + 1).ldelim();
             if (message.securityPatchLevel != null && Object.hasOwnProperty.call(message, "securityPatchLevel"))
                 writer.uint32(/* id 18, wireType 2 =*/146).string(message.securityPatchLevel);
             return writer;
@@ -4367,7 +4841,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @returns {$protobuf.Writer} Writer
          */
         DeltaArchiveManifest.encodeDelimited = function encodeDelimited(message, writer) {
-            return this.encode(message, writer).ldelim();
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
         };
 
         /**
@@ -4381,10 +4855,24 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @throws {Error} If the payload is not a reader or valid buffer
          * @throws {$protobuf.util.ProtocolError} If required fields are missing
          */
-        DeltaArchiveManifest.decode = function decode(reader, length, error) {
+        DeltaArchiveManifest.decode = function decode(reader, length, error, long) {
             if (!(reader instanceof $Reader))
                 reader = $Reader.create(reader);
-            let end = length === undefined ? reader.len : reader.pos + length, message = new $root.chromeos_update_engine.DeltaArchiveManifest();
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.chromeos_update_engine.DeltaArchiveManifest();
             while (reader.pos < end) {
                 let tag = reader.uint32();
                 if (tag === error)
@@ -4409,7 +4897,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 13: {
                         if (!(message.partitions && message.partitions.length))
                             message.partitions = [];
-                        message.partitions.push($root.chromeos_update_engine.PartitionUpdate.decode(reader, reader.uint32()));
+                        message.partitions.push($root.chromeos_update_engine.PartitionUpdate.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 14: {
@@ -4417,7 +4905,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 case 15: {
-                        message.dynamicPartitionMetadata = $root.chromeos_update_engine.DynamicPartitionMetadata.decode(reader, reader.uint32());
+                        message.dynamicPartitionMetadata = $root.chromeos_update_engine.DynamicPartitionMetadata.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
                 case 16: {
@@ -4427,7 +4915,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 case 17: {
                         if (!(message.apexInfo && message.apexInfo.length))
                             message.apexInfo = [];
-                        message.apexInfo.push($root.chromeos_update_engine.ApexInfo.decode(reader, reader.uint32()));
+                        message.apexInfo.push($root.chromeos_update_engine.ApexInfo.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 case 18: {
@@ -4435,9 +4923,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                         break;
                     }
                 default:
-                    reader.skipType(tag & 7);
+                    reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -4466,51 +4959,55 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} message Plain object to verify
          * @returns {string|null} `null` if valid, otherwise the reason why it is not
          */
-        DeltaArchiveManifest.verify = function verify(message) {
+        DeltaArchiveManifest.verify = function verify(message, long) {
             if (typeof message !== "object" || message === null)
                 return "object expected";
-            if (message.blockSize != null && message.hasOwnProperty("blockSize"))
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.blockSize != null && Object.hasOwnProperty.call(message, "blockSize"))
                 if (!$util.isInteger(message.blockSize))
                     return "blockSize: integer expected";
-            if (message.signaturesOffset != null && message.hasOwnProperty("signaturesOffset"))
+            if (message.signaturesOffset != null && Object.hasOwnProperty.call(message, "signaturesOffset"))
                 if (!$util.isInteger(message.signaturesOffset) && !(message.signaturesOffset && $util.isInteger(message.signaturesOffset.low) && $util.isInteger(message.signaturesOffset.high)))
                     return "signaturesOffset: integer|Long expected";
-            if (message.signaturesSize != null && message.hasOwnProperty("signaturesSize"))
+            if (message.signaturesSize != null && Object.hasOwnProperty.call(message, "signaturesSize"))
                 if (!$util.isInteger(message.signaturesSize) && !(message.signaturesSize && $util.isInteger(message.signaturesSize.low) && $util.isInteger(message.signaturesSize.high)))
                     return "signaturesSize: integer|Long expected";
-            if (message.minorVersion != null && message.hasOwnProperty("minorVersion"))
+            if (message.minorVersion != null && Object.hasOwnProperty.call(message, "minorVersion"))
                 if (!$util.isInteger(message.minorVersion))
                     return "minorVersion: integer expected";
-            if (message.partitions != null && message.hasOwnProperty("partitions")) {
+            if (message.partitions != null && Object.hasOwnProperty.call(message, "partitions")) {
                 if (!Array.isArray(message.partitions))
                     return "partitions: array expected";
                 for (let i = 0; i < message.partitions.length; ++i) {
-                    let error = $root.chromeos_update_engine.PartitionUpdate.verify(message.partitions[i]);
+                    let error = $root.chromeos_update_engine.PartitionUpdate.verify(message.partitions[i], long + 1);
                     if (error)
                         return "partitions." + error;
                 }
             }
-            if (message.maxTimestamp != null && message.hasOwnProperty("maxTimestamp"))
+            if (message.maxTimestamp != null && Object.hasOwnProperty.call(message, "maxTimestamp"))
                 if (!$util.isInteger(message.maxTimestamp) && !(message.maxTimestamp && $util.isInteger(message.maxTimestamp.low) && $util.isInteger(message.maxTimestamp.high)))
                     return "maxTimestamp: integer|Long expected";
-            if (message.dynamicPartitionMetadata != null && message.hasOwnProperty("dynamicPartitionMetadata")) {
-                let error = $root.chromeos_update_engine.DynamicPartitionMetadata.verify(message.dynamicPartitionMetadata);
+            if (message.dynamicPartitionMetadata != null && Object.hasOwnProperty.call(message, "dynamicPartitionMetadata")) {
+                let error = $root.chromeos_update_engine.DynamicPartitionMetadata.verify(message.dynamicPartitionMetadata, long + 1);
                 if (error)
                     return "dynamicPartitionMetadata." + error;
             }
-            if (message.partialUpdate != null && message.hasOwnProperty("partialUpdate"))
+            if (message.partialUpdate != null && Object.hasOwnProperty.call(message, "partialUpdate"))
                 if (typeof message.partialUpdate !== "boolean")
                     return "partialUpdate: boolean expected";
-            if (message.apexInfo != null && message.hasOwnProperty("apexInfo")) {
+            if (message.apexInfo != null && Object.hasOwnProperty.call(message, "apexInfo")) {
                 if (!Array.isArray(message.apexInfo))
                     return "apexInfo: array expected";
                 for (let i = 0; i < message.apexInfo.length; ++i) {
-                    let error = $root.chromeos_update_engine.ApexInfo.verify(message.apexInfo[i]);
+                    let error = $root.chromeos_update_engine.ApexInfo.verify(message.apexInfo[i], long + 1);
                     if (error)
                         return "apexInfo." + error;
                 }
             }
-            if (message.securityPatchLevel != null && message.hasOwnProperty("securityPatchLevel"))
+            if (message.securityPatchLevel != null && Object.hasOwnProperty.call(message, "securityPatchLevel"))
                 if (!$util.isString(message.securityPatchLevel))
                     return "securityPatchLevel: string expected";
             return null;
@@ -4524,15 +5021,21 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {Object.<string,*>} object Plain object
          * @returns {chromeos_update_engine.DeltaArchiveManifest} DeltaArchiveManifest
          */
-        DeltaArchiveManifest.fromObject = function fromObject(object) {
+        DeltaArchiveManifest.fromObject = function fromObject(object, long) {
             if (object instanceof $root.chromeos_update_engine.DeltaArchiveManifest)
                 return object;
+            if (!$util.isObject(object))
+                throw TypeError(".chromeos_update_engine.DeltaArchiveManifest: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
             let message = new $root.chromeos_update_engine.DeltaArchiveManifest();
             if (object.blockSize != null)
                 message.blockSize = object.blockSize >>> 0;
             if (object.signaturesOffset != null)
                 if ($util.Long)
-                    (message.signaturesOffset = $util.Long.fromValue(object.signaturesOffset)).unsigned = true;
+                    message.signaturesOffset = $util.Long.fromValue(object.signaturesOffset, true);
                 else if (typeof object.signaturesOffset === "string")
                     message.signaturesOffset = parseInt(object.signaturesOffset, 10);
                 else if (typeof object.signaturesOffset === "number")
@@ -4541,7 +5044,7 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     message.signaturesOffset = new $util.LongBits(object.signaturesOffset.low >>> 0, object.signaturesOffset.high >>> 0).toNumber(true);
             if (object.signaturesSize != null)
                 if ($util.Long)
-                    (message.signaturesSize = $util.Long.fromValue(object.signaturesSize)).unsigned = true;
+                    message.signaturesSize = $util.Long.fromValue(object.signaturesSize, true);
                 else if (typeof object.signaturesSize === "string")
                     message.signaturesSize = parseInt(object.signaturesSize, 10);
                 else if (typeof object.signaturesSize === "number")
@@ -4555,14 +5058,14 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     throw TypeError(".chromeos_update_engine.DeltaArchiveManifest.partitions: array expected");
                 message.partitions = [];
                 for (let i = 0; i < object.partitions.length; ++i) {
-                    if (typeof object.partitions[i] !== "object")
+                    if (!$util.isObject(object.partitions[i]))
                         throw TypeError(".chromeos_update_engine.DeltaArchiveManifest.partitions: object expected");
-                    message.partitions[i] = $root.chromeos_update_engine.PartitionUpdate.fromObject(object.partitions[i]);
+                    message.partitions[i] = $root.chromeos_update_engine.PartitionUpdate.fromObject(object.partitions[i], long + 1);
                 }
             }
             if (object.maxTimestamp != null)
                 if ($util.Long)
-                    (message.maxTimestamp = $util.Long.fromValue(object.maxTimestamp)).unsigned = false;
+                    message.maxTimestamp = $util.Long.fromValue(object.maxTimestamp, false);
                 else if (typeof object.maxTimestamp === "string")
                     message.maxTimestamp = parseInt(object.maxTimestamp, 10);
                 else if (typeof object.maxTimestamp === "number")
@@ -4570,9 +5073,9 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 else if (typeof object.maxTimestamp === "object")
                     message.maxTimestamp = new $util.LongBits(object.maxTimestamp.low >>> 0, object.maxTimestamp.high >>> 0).toNumber();
             if (object.dynamicPartitionMetadata != null) {
-                if (typeof object.dynamicPartitionMetadata !== "object")
+                if (!$util.isObject(object.dynamicPartitionMetadata))
                     throw TypeError(".chromeos_update_engine.DeltaArchiveManifest.dynamicPartitionMetadata: object expected");
-                message.dynamicPartitionMetadata = $root.chromeos_update_engine.DynamicPartitionMetadata.fromObject(object.dynamicPartitionMetadata);
+                message.dynamicPartitionMetadata = $root.chromeos_update_engine.DynamicPartitionMetadata.fromObject(object.dynamicPartitionMetadata, long + 1);
             }
             if (object.partialUpdate != null)
                 message.partialUpdate = Boolean(object.partialUpdate);
@@ -4581,9 +5084,9 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                     throw TypeError(".chromeos_update_engine.DeltaArchiveManifest.apexInfo: array expected");
                 message.apexInfo = [];
                 for (let i = 0; i < object.apexInfo.length; ++i) {
-                    if (typeof object.apexInfo[i] !== "object")
+                    if (!$util.isObject(object.apexInfo[i]))
                         throw TypeError(".chromeos_update_engine.DeltaArchiveManifest.apexInfo: object expected");
-                    message.apexInfo[i] = $root.chromeos_update_engine.ApexInfo.fromObject(object.apexInfo[i]);
+                    message.apexInfo[i] = $root.chromeos_update_engine.ApexInfo.fromObject(object.apexInfo[i], long + 1);
                 }
             }
             if (object.securityPatchLevel != null)
@@ -4600,9 +5103,13 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
          * @param {$protobuf.IConversionOptions} [options] Conversion options
          * @returns {Object.<string,*>} Plain object
          */
-        DeltaArchiveManifest.toObject = function toObject(message, options) {
+        DeltaArchiveManifest.toObject = function toObject(message, options, q) {
             if (!options)
                 options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
             let object = {};
             if (options.arrays || options.defaults) {
                 object.partitions = [];
@@ -4612,58 +5119,64 @@ export const chromeos_update_engine = $root.chromeos_update_engine = (() => {
                 object.blockSize = 4096;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.signaturesOffset = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.signaturesOffset = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.signaturesOffset = options.longs === String ? "0" : 0;
+                    object.signaturesOffset = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, true);
-                    object.signaturesSize = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.signaturesSize = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.signaturesSize = options.longs === String ? "0" : 0;
+                    object.signaturesSize = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.minorVersion = 0;
                 if ($util.Long) {
                     let long = new $util.Long(0, 0, false);
-                    object.maxTimestamp = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                    object.maxTimestamp = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
-                    object.maxTimestamp = options.longs === String ? "0" : 0;
+                    object.maxTimestamp = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.dynamicPartitionMetadata = null;
                 object.partialUpdate = false;
                 object.securityPatchLevel = "";
             }
-            if (message.blockSize != null && message.hasOwnProperty("blockSize"))
+            if (message.blockSize != null && Object.hasOwnProperty.call(message, "blockSize"))
                 object.blockSize = message.blockSize;
-            if (message.signaturesOffset != null && message.hasOwnProperty("signaturesOffset"))
-                if (typeof message.signaturesOffset === "number")
+            if (message.signaturesOffset != null && Object.hasOwnProperty.call(message, "signaturesOffset"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.signaturesOffset = typeof message.signaturesOffset === "number" ? BigInt(message.signaturesOffset) : $util.Long.fromBits(message.signaturesOffset.low >>> 0, message.signaturesOffset.high >>> 0, true).toBigInt();
+                else if (typeof message.signaturesOffset === "number")
                     object.signaturesOffset = options.longs === String ? String(message.signaturesOffset) : message.signaturesOffset;
                 else
                     object.signaturesOffset = options.longs === String ? $util.Long.prototype.toString.call(message.signaturesOffset) : options.longs === Number ? new $util.LongBits(message.signaturesOffset.low >>> 0, message.signaturesOffset.high >>> 0).toNumber(true) : message.signaturesOffset;
-            if (message.signaturesSize != null && message.hasOwnProperty("signaturesSize"))
-                if (typeof message.signaturesSize === "number")
+            if (message.signaturesSize != null && Object.hasOwnProperty.call(message, "signaturesSize"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.signaturesSize = typeof message.signaturesSize === "number" ? BigInt(message.signaturesSize) : $util.Long.fromBits(message.signaturesSize.low >>> 0, message.signaturesSize.high >>> 0, true).toBigInt();
+                else if (typeof message.signaturesSize === "number")
                     object.signaturesSize = options.longs === String ? String(message.signaturesSize) : message.signaturesSize;
                 else
                     object.signaturesSize = options.longs === String ? $util.Long.prototype.toString.call(message.signaturesSize) : options.longs === Number ? new $util.LongBits(message.signaturesSize.low >>> 0, message.signaturesSize.high >>> 0).toNumber(true) : message.signaturesSize;
-            if (message.minorVersion != null && message.hasOwnProperty("minorVersion"))
+            if (message.minorVersion != null && Object.hasOwnProperty.call(message, "minorVersion"))
                 object.minorVersion = message.minorVersion;
             if (message.partitions && message.partitions.length) {
                 object.partitions = [];
                 for (let j = 0; j < message.partitions.length; ++j)
-                    object.partitions[j] = $root.chromeos_update_engine.PartitionUpdate.toObject(message.partitions[j], options);
+                    object.partitions[j] = $root.chromeos_update_engine.PartitionUpdate.toObject(message.partitions[j], options, q + 1);
             }
-            if (message.maxTimestamp != null && message.hasOwnProperty("maxTimestamp"))
-                if (typeof message.maxTimestamp === "number")
+            if (message.maxTimestamp != null && Object.hasOwnProperty.call(message, "maxTimestamp"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.maxTimestamp = typeof message.maxTimestamp === "number" ? BigInt(message.maxTimestamp) : $util.Long.fromBits(message.maxTimestamp.low >>> 0, message.maxTimestamp.high >>> 0, false).toBigInt();
+                else if (typeof message.maxTimestamp === "number")
                     object.maxTimestamp = options.longs === String ? String(message.maxTimestamp) : message.maxTimestamp;
                 else
                     object.maxTimestamp = options.longs === String ? $util.Long.prototype.toString.call(message.maxTimestamp) : options.longs === Number ? new $util.LongBits(message.maxTimestamp.low >>> 0, message.maxTimestamp.high >>> 0).toNumber() : message.maxTimestamp;
-            if (message.dynamicPartitionMetadata != null && message.hasOwnProperty("dynamicPartitionMetadata"))
-                object.dynamicPartitionMetadata = $root.chromeos_update_engine.DynamicPartitionMetadata.toObject(message.dynamicPartitionMetadata, options);
-            if (message.partialUpdate != null && message.hasOwnProperty("partialUpdate"))
+            if (message.dynamicPartitionMetadata != null && Object.hasOwnProperty.call(message, "dynamicPartitionMetadata"))
+                object.dynamicPartitionMetadata = $root.chromeos_update_engine.DynamicPartitionMetadata.toObject(message.dynamicPartitionMetadata, options, q + 1);
+            if (message.partialUpdate != null && Object.hasOwnProperty.call(message, "partialUpdate"))
                 object.partialUpdate = message.partialUpdate;
             if (message.apexInfo && message.apexInfo.length) {
                 object.apexInfo = [];
                 for (let j = 0; j < message.apexInfo.length; ++j)
-                    object.apexInfo[j] = $root.chromeos_update_engine.ApexInfo.toObject(message.apexInfo[j], options);
+                    object.apexInfo[j] = $root.chromeos_update_engine.ApexInfo.toObject(message.apexInfo[j], options, q + 1);
             }
-            if (message.securityPatchLevel != null && message.hasOwnProperty("securityPatchLevel"))
+            if (message.securityPatchLevel != null && Object.hasOwnProperty.call(message, "securityPatchLevel"))
                 object.securityPatchLevel = message.securityPatchLevel;
             return object;
         };

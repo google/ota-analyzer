@@ -18,5 +18,16 @@ module.exports = {
   // link assets in relative path to ease deployment on various platforms
   publicPath: '',
 
-  transpileDependencies: ['vuetify']
+  transpileDependencies: ['vuetify'],
+
+  configureWebpack: {
+    resolve: {
+      alias: {
+        // Since 7.6, protobufjs bundles long.js when it can, which makes 64-bit
+        // fields decode to Long objects. The analysis code does plain arithmetic
+        // on them, so leave long.js out and keep them as numbers, as before.
+        long: false
+      }
+    }
+  }
 }
